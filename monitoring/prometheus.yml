@@ -1,0 +1,12 @@
+global:
+  scrape_interval: 15s
+rule_files:
+  - alerts.yml
+scrape_configs:
+  - job_name: crypto_binance_bot
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["127.0.0.1:5000"]
+    # Si Prometheus no corre en el mismo equipo, define METRICS_TOKEN en el bot:
+    # authorization:
+    #   credentials_file: metrics_token.txt

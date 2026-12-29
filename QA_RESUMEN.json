@@ -1,0 +1,132 @@
+{
+  "build": "38.2.0-binance-native",
+  "date": "2026-12-29",
+  "supported_modes": [
+    "DEMO",
+    "REAL"
+  ],
+  "execution_backend": "EXCHANGE",
+  "production_paper_backend": false,
+  "tests_use_fake_rest_only": true,
+  "source_suite": {
+    "tests": 192,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 21.281,
+    "passed": 192
+  },
+  "packaged_suite": {
+    "tests": 192,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 21.039,
+    "passed": 192
+  },
+  "warnings": {
+    "count": 1,
+    "type": "StarletteDeprecationWarning TestClient/httpx"
+  },
+  "static_checks": {
+    "python_ast_files": 68,
+    "ruff_selected": [
+      "F821",
+      "F823",
+      "F822"
+    ],
+    "ruff_ok": true,
+    "inline_js_syntax_scripts": 6,
+    "rendered_js_syntax_scripts": 2
+  },
+  "smoke": {
+    "setup_admin_exit": 0,
+    "login_ok": true,
+    "http_status": {
+      "/": 200,
+      "/legacy": 200,
+      "/health": 200,
+      "/api/status": 200,
+      "/api/config": 200,
+      "/api/diagnostics/signals": 200,
+      "/api/model/card": 200,
+      "/api/neural/status": 200,
+      "/api/risk/status": 200,
+      "/api/account/balance": 200
+    },
+    "authenticated_settings": 200,
+    "mode": "DEMO",
+    "backend": "EXCHANGE",
+    "analysis_mode": "TECHNICAL",
+    "auto_trading": false,
+    "model": {
+      "ready": true,
+      "entry_eligible": false,
+      "input_size": 47,
+      "arch": "residual_v2",
+      "health_reason": "Modelo degradado según validación: degraded_bluechip, degraded_altcoin, degraded_microcap",
+      "model_id": "20261229T002600Z_b7acba42"
+    },
+    "balance_source": "UNVERIFIED",
+    "exchange_verified": false,
+    "total_usdt": null,
+    "available_usdt": null,
+    "api_connected": false,
+    "agent_active": false,
+    "execution_ready": false,
+    "rendered_js_scripts_checked": 2,
+    "read_only_cli_without_keys_exit": 2,
+    "network": "Application HTTP and INET TCP blocked; no keys in CLI subprocess",
+    "orders_sent_to_user_accounts": 0,
+    "scope": "ASGI+JS syntax, not full browser interaction/remote certification"
+  },
+  "defaults": {
+    "trading_mode": "DEMO",
+    "demo_execution_backend": "EXCHANGE",
+    "signal_analysis_mode": "TECHNICAL",
+    "auto_trading": false,
+    "initial_deposit": 0.0,
+    "usdt_per_trade": 10.0,
+    "leverage": 3,
+    "scan_futures": true,
+    "scan_spot": false
+  },
+  "models": {
+    "active_id": "20261229T002600Z_b7acba42",
+    "manifest_hashes_ok": true,
+    "entry_eligible": false,
+    "independent_oos": null,
+    "scaler_dimensions": {
+      "scaler_v20_optimized.pkl": 47,
+      "model_candidates/scaler_20261219T005836Z_4b688f08.pkl": 37,
+      "model_candidates/scaler_20261229T002600Z_b7acba42.pkl": 47,
+      "model_candidates/scaler_20261223T164924Z_f7540a4f.pkl": 37,
+      "model_candidates/rollback_20261229T002600Z_scaler.pkl": 37
+    }
+  },
+  "privacy": {
+    "original_sensitive_values_checked": 6,
+    "original_secret_matches": 0,
+    "original_accounts_or_logs_shipped": false
+  },
+  "environment": {
+    "python": "3.13.18",
+    "packages": {
+      "torch": "2.16.0+cpu",
+      "numpy": "2.3.5",
+      "pandas": "2.2.3",
+      "scikit-learn": "1.6.1",
+      "fastapi": "0.170.2",
+      "starlette": "1.11.2",
+      "httpx": "0.28.1",
+      "pytest": "9.0.3",
+      "ruff": "0.17.8",
+      "cryptography": "51.0.1",
+      "requests": "2.33.0",
+      "python-dotenv": "1.2.5",
+      "pydantic": "2.14.4",
+      "jinja2": "3.1.6"
+    }
+  },
+  "scope": "Offline REST false + ASGI + syntax. Not authenticated Binance, full browser, 24h or profitability certification."
+}

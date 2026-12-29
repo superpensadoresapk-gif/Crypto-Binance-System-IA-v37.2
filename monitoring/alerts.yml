@@ -1,0 +1,17 @@
+groups:
+  - name: crypto_binance_bot
+    rules:
+      - alert: BotCaido
+        expr: up{job="crypto_binance_bot"} == 0
+        for: 2m
+      - alert: FetchKlinesLento
+        expr: histogram_quantile(0.95, sum(rate(bot_stage_latency_seconds_bucket{stage="fetch.klines"}[5m])) by (le)) > 1.5
+        for: 5m
+      - alert: ScanSuperaIntervalo
+        expr: histogram_quantile(0.95, sum(rate(bot_stage_latency_seconds_bucket{stage="scan.cycle"}[15m])) by (le)) > scalar(bot_scan_interval_seconds) * 0.85
+        for: 10m
+      - alert: NeuralApagado
+        expr: bot_neural_ready == 0
+        for: 5m
+      - alert: ErroresRepetidos
+        expr: increase(bot_errors_total[10m]) > 5

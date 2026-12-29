@@ -1,0 +1,3 @@
+# Solo para crear el .exe (lo instala CREAR_EXE.bat).
+-r requirements.txt
+pyinstaller>=6.10,<7

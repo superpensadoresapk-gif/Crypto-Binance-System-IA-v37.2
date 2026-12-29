@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>₿ Crypto Binance System IA — Activación</title>
+<style>
+:root{--bg:#0d1117;--surface:#161b22;--surface2:#21262d;--surface3:#2d333b;--border:#30363d;--text:#c9d1d9;--muted:#8b949e;--green:#3fb950;--red:#f85149;--blue:#58a6ff;--yellow:#d29922;--purple:#bc8cff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:14px}
+
+/* ── FONDO ── */
+#fondo{position:fixed;inset:0;background:var(--bg);filter:blur(4px) brightness(.5);pointer-events:none;user-select:none;padding:24px;overflow:hidden}
+.fondo-header{background:var(--surface);border-radius:10px;padding:16px 22px;margin-bottom:18px;display:flex;align-items:center;gap:10px}
+.fondo-header h1{font-size:16px;color:var(--blue);font-weight:700}
+.fondo-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.fondo-stat{background:var(--surface);border-radius:8px;padding:18px;text-align:center}
+.fondo-stat .v{font-size:28px;font-weight:700;color:var(--green);margin-top:4px}
+.fondo-stat .l{font-size:11px;color:var(--muted);text-transform:uppercase}
+.fondo-table{background:var(--surface);border-radius:8px;padding:16px;height:260px}
+
+/* ── OVERLAY MODAL ── */
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal-reg{background:var(--surface);border:1px solid var(--border);border-radius:16px;width:100%;max-width:460px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.modal-head{background:linear-gradient(135deg,rgba(88,166,255,.08),rgba(63,185,80,.05));border-bottom:1px solid var(--border);padding:24px 28px 20px;text-align:center}
+.modal-head .logo{font-size:32px;margin-bottom:8px}
+.modal-head h2{font-size:18px;font-weight:800;color:var(--text);margin-bottom:4px}
+.modal-head p{font-size:13px;color:var(--muted)}
+.modal-body{padding:22px 28px 28px}
+
+/* ── PASOS ── */
+.steps{display:flex;align-items:center;gap:4px;margin-bottom:22px}
+.step{flex:1;height:3px;border-radius:99px;background:var(--surface3);transition:background .3s}
+.step.done{background:var(--green)}
+.step.active{background:var(--blue)}
+.step-labels{display:flex;justify-content:space-between;margin-bottom:18px;margin-top:-12px}
+.step-label{font-size:10px;color:var(--muted);text-align:center;flex:1}
+.step-label.active{color:var(--blue);font-weight:700}
+.step-label.done{color:var(--green)}
+
+/* ── CAMPOS ── */
+.section-title{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin:18px 0 10px;padding-bottom:5px;border-bottom:1px solid var(--border)}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600}
+.field input,.field select{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:9px 12px;font-size:13px;outline:none;transition:border-color .15s}
+.field input:focus,.field select:focus{border-color:var(--blue);background:var(--bg)}
+.field input.ok{border-color:var(--green)}
+.field input.err{border-color:var(--red)}
+
+/* ── BOTONES ── */
+.btn{width:100%;padding:11px;border-radius:8px;border:none;cursor:pointer;font-size:14px;font-weight:700;transition:all .15s}
+.btn:hover:not(:disabled){opacity:.88;transform:translateY(-1px)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-primary{background:var(--blue);color:#000;margin-top:4px}
+.btn-success{background:var(--green);color:#000}
+.btn-secondary{background:var(--surface3);border:1px solid var(--border);color:var(--text)}
+.btn-danger{background:var(--red);color:#fff}
+.btn-verify{background:transparent;border:1px solid var(--border);color:var(--muted);padding:7px 14px;border-radius:6px;font-size:12px;cursor:pointer;transition:all .15s;font-weight:600}
+.btn-verify:hover{border-color:var(--blue);color:var(--blue)}
+
+/* ── VERIFICACION ── */
+.verif-row{display:flex;align-items:center;gap:8px;margin-top:6px;min-height:20px}
+#verif-icon{font-size:14px;flex-shrink:0}
+#verif-txt{font-size:11px;color:var(--muted)}
+
+/* ── TABS ── */
+.tabs-switch{display:flex;gap:0;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:3px;margin-bottom:18px}
+.tab-sw{flex:1;padding:8px;text-align:center;font-size:12px;font-weight:700;cursor:pointer;border-radius:6px;color:var(--muted);transition:all .2s}
+.tab-sw.active{background:var(--blue);color:#000}
+
+/* ── ÉXITO ── */
+#screen-success{display:none}
+.success-icon{text-align:center;font-size:48px;margin-bottom:12px}
+.key-display{background:var(--bg);border:2px solid var(--blue);border-radius:10px;padding:14px 16px;text-align:center;margin:14px 0;cursor:pointer;position:relative;transition:border-color .15s}
+.key-display:hover{border-color:var(--green)}
+.key-display code{display:block;font-size:13px;color:var(--blue);word-break:break-all;letter-spacing:.5px}
+.key-display .copy-hint{font-size:10px;color:var(--muted);margin-top:5px}
+.info-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+.info-row:last-child{border-bottom:none}
+.info-row .lbl{color:var(--muted)}
+.info-row .val{font-weight:600;text-align:right}
+
+/* ── EMAIL STATUS ── */
+.email-status{border-radius:8px;padding:10px 13px;font-size:12px;margin:10px 0;display:flex;align-items:flex-start;gap:8px}
+.email-status.ok{background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.3);color:var(--green)}
+.email-status.warn{background:rgba(210,153,34,.1);border:1px solid rgba(210,153,34,.3);color:var(--yellow)}
+
+/* ── SPINNER ── */
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.25);border-top-color:currentColor;border-radius:50%;animation:rot .6s linear infinite;vertical-align:middle;margin-right:5px}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* ── ERROR ── */
+.err-msg{background:rgba(248,81,73,.1);border:1px solid rgba(248,81,73,.35);border-radius:7px;padding:10px 13px;font-size:12px;color:var(--red);margin-bottom:12px;display:none}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--surface3);border:1px solid var(--border);padding:10px 20px;border-radius:8px;font-size:13px;z-index:9999;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1}
+
+/* ── BOTÓN FLOTANTE ERROR EMAIL ── */
+#btn-float-email{
+  position:fixed;bottom:24px;right:24px;z-index:9998;
+  background:var(--red);color:#fff;border:none;border-radius:50px;
+  padding:12px 20px;font-size:13px;font-weight:700;cursor:pointer;
+  box-shadow:0 4px 20px rgba(248,81,73,.5);
+  display:none;align-items:center;gap:8px;
+  animation:pulse-red 2s infinite;
+}
+#btn-float-email:hover{background:#ff3b2f;transform:translateY(-2px);box-shadow:0 6px 24px rgba(248,81,73,.6)}
+@keyframes pulse-red{
+  0%,100%{box-shadow:0 4px 20px rgba(248,81,73,.5)}
+  50%{box-shadow:0 4px 30px rgba(248,81,73,.8)}
+}
+
+/* ── MODAL REENVÍO ── */
+#modal-reenvio{
+  position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:9999;
+  display:none;align-items:center;justify-content:center;padding:16px;
+}
+.reenvio-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;max-width:380px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+.reenvio-box h3{font-size:16px;font-weight:800;margin-bottom:8px;color:var(--red)}
+.reenvio-box p{font-size:13px;color:var(--muted);margin-bottom:18px;line-height:1.6}
+.reenvio-btns{display:flex;gap:10px;flex-direction:column}
+
+/* ── PORTAL ── */
+#portal{display:none;height:100vh;overflow-y:auto}
+.portal-header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.portal-header h1{font-size:15px;font-weight:700;color:var(--blue)}
+.portal-content{padding:22px 24px;max-width:900px;margin:auto}
+.portal-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:22px}
+.pstat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 20px}
+.pstat .pl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.pstat .pv{font-size:22px;font-weight:700;margin-top:4px}
+.badge{display:inline-flex;align-items:center;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700}
+.badge-activa{background:rgba(63,185,80,.15);color:var(--green);border:1px solid rgba(63,185,80,.35)}
+.badge-corriendo{background:rgba(88,166,255,.15);color:var(--blue);border:1px solid rgba(88,166,255,.35)}
+.badge-detenido{background:rgba(139,148,158,.1);color:var(--muted);border:1px solid rgba(139,148,158,.25)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px 22px;margin-bottom:16px}
+.card h3{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:14px}
+</style>
+</head>
+<body>
+
+<!-- FONDO BLOQUEADO -->
+<div id="fondo">
+  <div class="fondo-header"><span style="font-size:20px">📈</span><h1>₿ Crypto Binance System IA — Panel de Cliente</h1></div>
+  <div class="fondo-stats">
+    <div class="fondo-stat"><div class="l">Licencia</div><div class="v" style="color:var(--blue)">Activa</div></div>
+    <div class="fondo-stat"><div class="l">Bot</div><div class="v">▶ Corriendo</div></div>
+    <div class="fondo-stat"><div class="l">Balance</div><div class="v">$1,240</div></div>
+  </div>
+  <div class="fondo-table"><div style="color:var(--muted);font-size:12px;margin-bottom:12px">HISTORIAL DE OPERACIONES</div>
+    <div style="height:12px;background:var(--surface2);border-radius:4px;margin-bottom:8px;width:85%"></div>
+    <div style="height:12px;background:var(--surface2);border-radius:4px;margin-bottom:8px;width:70%"></div>
+    <div style="height:12px;background:var(--surface2);border-radius:4px;margin-bottom:8px;width:90%"></div>
+    <div style="height:12px;background:var(--surface2);border-radius:4px;margin-bottom:8px;width:60%"></div>
+    <div style="height:12px;background:var(--surface2);border-radius:4px;margin-bottom:8px;width:75%"></div>
+  </div>
+</div>
+
+<!-- OVERLAY DE REGISTRO -->
+<div id="overlay">
+  <div class="modal-reg">
+    <div class="modal-head">
+      <div class="logo">📈</div>
+      <h2>₿ Crypto Binance System IA</h2>
+      <p>Registrate para activar tu licencia y acceder al panel</p>
+    </div>
+
+    <div class="modal-body">
+      <div class="steps">
+        <div class="step active" id="step1-bar"></div>
+        <div class="step" id="step2-bar"></div>
+        <div class="step" id="step3-bar"></div>
+      </div>
+      <div class="step-labels">
+        <div class="step-label active" id="sl1">Tus datos</div>
+        <div class="step-label" id="sl2">Cuenta Binance</div>
+        <div class="step-label" id="sl3">Listo</div>
+      </div>
+
+      <!-- PASO 1 -->
+      <div id="screen-1">
+        <div class="section-title">Datos personales</div>
+        <div class="field">
+          <label>Nombre completo</label>
+          <input id="r-nombre" type="text" placeholder="Juan Pérez" autocomplete="name">
+        </div>
+        <div class="field">
+          <label>Email personal <span style="color:var(--muted);font-size:11px">(te enviamos tu license key aquí)</span></label>
+          <input id="r-email" type="email" placeholder="juan@email.com" autocomplete="email">
+        </div>
+        <div id="err-1" class="err-msg"></div>
+        <button class="btn btn-primary" onclick="paso1Siguiente()">Continuar →</button>
+      </div>
+
+      <!-- PASO 2 -->
+      <div id="screen-2" style="display:none">
+        <div class="tabs-switch">
+          <div class="tab-sw active" id="tab-nuevo" onclick="switchTab('nuevo')">Soy nuevo cliente</div>
+          <div class="tab-sw" id="tab-key" onclick="switchTab('key')">Ya tengo mi key</div>
+        </div>
+
+        <div id="panel-nuevo">
+          <div class="section-title">Vinculación con Binance</div>
+          <div class="field">
+            <label>Email asociado a tu cuenta Binance</label>
+            <input id="r-binance-email" type="email" placeholder="tu@email.com" autocomplete="email">
+          </div>
+          <p style="font-size:12px;color:var(--muted);line-height:1.5">Solo se solicita el email para identificar la cuenta. No ingreses tu contraseña, API Secret ni códigos de autenticación aquí. Las claves de API, si se usan, se configuran de forma segura en tu instalación del bot.</p>
+          <div id="err-2" class="err-msg"></div>
+          <button class="btn btn-success" onclick="registrar()" id="btn-registrar">🚀 Crear mi cuenta y obtener key</button>
+        </div>
+
+        <div id="panel-key" style="display:none">
+          <div class="section-title">Acceder con una licencia existente</div>
+          <div class="field">
+            <label>License Key</label>
+            <input id="existing-key" type="text" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" style="font-family:monospace;font-size:13px">
+          </div>
+          <div id="err-existing" class="err-msg"></div>
+          <button class="btn btn-primary" onclick="ingresarConKey()">Consultar licencia y acceder →</button>
+        </div>
+
+        <div style="margin-top:14px">
+          <button class="btn btn-secondary" style="font-size:12px" onclick="volverPaso1()">← Volver</button>
+        </div>
+      </div>
+
+      <!-- PASO 3: Éxito -->
+      <div id="screen-success" style="display:none">
+        <div class="success-icon">🎉</div>
+        <h3 style="text-align:center;font-size:16px;margin-bottom:6px">¡Cuenta creada exitosamente!</h3>
+        <p style="text-align:center;font-size:13px;color:var(--muted);margin-bottom:16px">Tu licencia y códigos de activación fueron generados.</p>
+
+        <div id="key-box-wrap" style="display:none">
+          <div class="key-display" onclick="copyKey()" id="key-box">
+            <code id="key-val"></code>
+            <div class="copy-hint">🖱 Clic para copiar</div>
+          </div>
+        </div>
+
+        <!-- Estado de emails -->
+        <div id="email-status-admin" class="email-status ok" style="display:none">
+          <span>✅</span><span id="email-admin-txt"></span>
+        </div>
+        <div id="email-status-cliente" class="email-status ok" style="display:none">
+          <span>✅</span><span id="email-cliente-txt"></span>
+        </div>
+
+        <div style="background:var(--surface2);border-radius:8px;padding:14px;margin:12px 0">
+          <div class="info-row"><span class="lbl">Nombre</span><span class="val" id="info-nombre"></span></div>
+          <div class="info-row"><span class="lbl">Email asociado a Binance</span><span class="val" id="info-binance"></span></div>
+          <div class="info-row"><span class="lbl">Vinculación</span><span class="val" id="info-verif"></span></div>
+          <div class="info-row" style="border:none"><span class="lbl">Licencia activa hasta</span><span class="val" style="color:var(--green)" id="info-exp"></span></div>
+        </div>
+
+        <button class="btn btn-success" onclick="irAlDashboard()">🚀 Ir al Dashboard →</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PORTAL DEL CLIENTE -->
+<div id="portal">
+  <div class="portal-header">
+    <h1>📈 ₿ Crypto Binance System IA</h1>
+    <div style="display:flex;align-items:center;gap:12px">
+      <span id="p-nombre-hdr" style="font-size:13px;color:var(--muted)"></span>
+      <button style="background:none;border:1px solid var(--border);color:var(--muted);padding:5px 12px;border-radius:5px;cursor:pointer;font-size:12px" onclick="location.reload()">Volver</button>
+    </div>
+  </div>
+  <div class="portal-content">
+    <div class="portal-stats">
+      <div class="pstat"><div class="pl">Estado licencia</div><div class="pv" id="p-license-estado">—</div></div>
+      <div class="pstat"><div class="pl">Bot</div><div class="pv" id="p-bot-estado"><span class="badge badge-detenido">⏸ Detenido</span></div></div>
+      <div class="pstat"><div class="pl">Vencimiento</div><div class="pv" id="p-exp" style="font-size:14px;color:var(--muted)">—</div></div>
+      <div class="pstat"><div class="pl">Días restantes</div><div class="pv" id="p-tipo" style="font-size:14px">—</div></div>
+    </div>
+    <div class="card">
+      <h3>🔑 Tu License Key</h3>
+      <div class="key-display" onclick="copyKeyPortal()" id="portal-key-box">
+        <code id="portal-key-val" style="font-size:12px"></code>
+        <div class="copy-hint">🖱 Clic para copiar</div>
+      </div>
+      <div style="background:rgba(88,166,255,.07);border:1px solid rgba(88,166,255,.25);border-radius:7px;padding:12px;font-size:12px;color:var(--muted)">
+        <b style="color:var(--text)">Cómo usar:</b> Copiá esta key y pegála en la variable <code style="color:var(--blue)">LICENSE_KEY</code> de tu configuración del bot, o guardala en <code style="color:var(--blue)">Datos/license.json</code>.
+      </div>
+    </div>
+    <div class="card">
+      <h3>📊 Cuenta Binance vinculada</h3>
+      <div class="info-row"><span class="lbl">Email asociado a Binance</span><span class="val" id="p-binance-email"></span></div>
+      <div class="info-row" style="border:none"><span class="lbl">Estado de vinculación</span><span class="val" id="p-verif"></span></div>
+    </div>
+    <div class="card" style="background:rgba(63,185,80,.05);border-color:rgba(63,185,80,.2)">
+      <h3>ℹ️ Cómo funciona el sistema</h3>
+      <ol style="color:var(--muted);font-size:13px;padding-left:18px;line-height:2.2">
+        <li>Copiá tu license key y configurá el bot</li>
+        <li>El administrador activa el bot de forma remota</li>
+        <li>Al fin de cada mes, el sistema se bloquea automáticamente</li>
+        <li>Recibís un reporte con la comisión del 30% de tu ganancia</li>
+        <li>Confirmás el pago → recibís el código mensual → ingresás el código → bot se reactiva</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<!-- BOTÓN FLOTANTE ERROR EMAIL -->
+<button id="btn-float-email" onclick="abrirModalReenvio()">
+  <span>⚠️</span>
+  <span>Error al enviar datos — Reintentar</span>
+</button>
+
+<!-- MODAL REENVÍO -->
+<div id="modal-reenvio" onclick="cerrarModalReenvio(event)">
+  <div class="reenvio-box">
+    <h3>⚠️ Error de envío</h3>
+    <p id="reenvio-detalle">
+      Los datos de registro no pudieron enviarse automáticamente al administrador.
+      Presioná <b>Reenviar</b> para intentarlo de nuevo.
+    </p>
+    <!-- Campo manual de license key (visible solo si no hay key en memoria) -->
+    <div id="reenvio-key-wrap" style="display:none;margin-bottom:14px">
+      <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:5px;font-weight:600">
+        📋 Pegá tu License Key para reenviar:
+      </label>
+      <input id="reenvio-key-input" type="text"
+        placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+        style="width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);
+               border-radius:7px;padding:9px 12px;font-size:12px;font-family:monospace;outline:none;
+               box-sizing:border-box"
+        oninput="this.style.borderColor=this.value.length>30?'var(--green)':'var(--border)'">
+    </div>
+    <div id="reenvio-result" style="display:none;margin-bottom:14px"></div>
+    <div class="reenvio-btns">
+      <button class="btn btn-danger" id="btn-reenviar" onclick="reenviarRegistro()">
+        📤 Reenviar datos de registro
+      </button>
+      <button class="btn btn-secondary" onclick="cerrarModalReenvio(null,true)" style="font-size:13px">
+        Cerrar
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+let datosRegistro = {};
+let licenseKeyRegistrada = localStorage.getItem('crypto_binance_pending_license') || localStorage.getItem('iqbot_pending_license') || null;
+let emailFalloAdmin = false;
+let emailFalloCliente = false;
+
+// ── PASOS ──
+function setStep(n) {
+  [1,2,3].forEach(i => {
+    const bar = document.getElementById('step'+i+'-bar');
+    const lbl = document.getElementById('sl'+i);
+    if(i < n){ bar.className='step done'; lbl.className='step-label done'; }
+    else if(i===n){ bar.className='step active'; lbl.className='step-label active'; }
+    else{ bar.className='step'; lbl.className='step-label'; }
+  });
+}
+
+function paso1Siguiente() {
+  const nombre = document.getElementById('r-nombre').value.trim();
+  const email  = document.getElementById('r-email').value.trim();
+  const err    = document.getElementById('err-1');
+  err.style.display = 'none';
+  if(!nombre){ err.textContent='El nombre es requerido.'; err.style.display='block'; return; }
+  if(!email || !email.includes('@')){ err.textContent='Ingresá un email válido.'; err.style.display='block'; return; }
+  datosRegistro.nombre = nombre;
+  datosRegistro.email  = email;
+  document.getElementById('screen-1').style.display = 'none';
+  document.getElementById('screen-2').style.display = 'block';
+  setStep(2);
+}
+
+function volverPaso1() {
+  document.getElementById('screen-2').style.display='none';
+  document.getElementById('screen-1').style.display='block';
+  setStep(1);
+}
+
+function switchTab(tab) {
+  document.getElementById('tab-nuevo').classList.toggle('active', tab==='nuevo');
+  document.getElementById('tab-key').classList.toggle('active', tab==='key');
+  document.getElementById('panel-nuevo').style.display = tab==='nuevo' ? 'block' : 'none';
+  document.getElementById('panel-key').style.display   = tab==='key'   ? 'block' : 'none';
+}
+
+function mensajeApiError(data, fallback) {
+  const detalle = data?.detail;
+  if (Array.isArray(detalle)) {
+    return detalle.map(item => {
+      const campo = Array.isArray(item.loc) ? item.loc.slice(1).join('.') : '';
+      return `${campo ? campo + ': ' : ''}${item.msg || 'dato inválido'}`;
+    }).join('; ') || fallback;
+  }
+  return data?.error || (typeof detalle === 'string' ? detalle : '') || data?.mensaje || fallback;
+}
+
+async function leerRespuestaApi(response, fallback) {
+  let data;
+  try { data = await response.json(); }
+  catch (_) { data = {}; }
+  if (!response.ok) return {ok:false, error:mensajeApiError(data, `Error del servidor (HTTP ${response.status}).`)};
+  return data;
+}
+
+// ── REGISTRAR ──
+async function registrar() {
+  const binance_email = document.getElementById('r-binance-email').value.trim();
+  const err = document.getElementById('err-2');
+  const btn = document.getElementById('btn-registrar');
+  err.style.display = 'none';
+  if(!binance_email || !binance_email.includes('@')){
+    err.textContent='Ingresá un email válido asociado a tu cuenta Binance.'; err.style.display='block'; return;
+  }
+  btn.disabled=true;
+  btn.innerHTML='<span class="spin"></span>Creando tu cuenta...';
+  try {
+    const r = await fetch('/api/registro',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({nombre:datosRegistro.nombre, email:datosRegistro.email, binance_email})
+    });
+    const d = await leerRespuestaApi(r, 'No se pudo completar el registro.');
+    if(d.ok){
+      datosRegistro = {...datosRegistro, ...d, binance_email};
+      licenseKeyRegistrada = d.license_key;
+      if(licenseKeyRegistrada) localStorage.setItem('crypto_binance_pending_license', licenseKeyRegistrada);
+      mostrarExito(d);
+    } else {
+      err.textContent = d.error || mensajeApiError(d, 'No se pudo completar el registro.');
+      err.style.display = 'block';
+      btn.disabled=false;
+      btn.innerHTML='🚀 Crear mi cuenta y obtener key';
+    }
+  } catch(e) {
+    err.textContent='No se pudo conectar con el servidor. Revisá tu conexión e intentá de nuevo.';
+    err.style.display='block';
+    btn.disabled=false;
+    btn.innerHTML='🚀 Crear mi cuenta y obtener key';
+  }
+}
+
+// ── INGRESAR CON KEY EXISTENTE ──
+async function ingresarConKey() {
+  const key = document.getElementById('existing-key').value.trim();
+  const err = document.getElementById('err-existing');
+  err.style.display='none';
+  if(!key){ err.textContent='Ingresá tu License Key.'; err.style.display='block'; return; }
+  try {
+    const r = await fetch('/api/cliente/info?key=' + encodeURIComponent(key));
+    const d = await leerRespuestaApi(r, 'No se pudo consultar la licencia.');
+    if(d.ok && d.usuario){
+      licenseKeyRegistrada = key;
+      localStorage.setItem('crypto_binance_license_key', key);
+      mostrarPortal({license_key:key, usuario:d.usuario});
+    } else {
+      err.textContent = d.error || mensajeApiError(d, 'No se encontró una licencia válida.');
+      err.style.display='block';
+    }
+  } catch(e) {
+    err.textContent='No se pudo conectar con el servidor para consultar la licencia.';
+    err.style.display='block';
+  }
+}
+
+// ── MOSTRAR ÉXITO ──
+function mostrarExito(d) {
+  // License key
+  const wrap = document.getElementById('key-box-wrap');
+  if(d.license_key){
+    document.getElementById('key-val').textContent = d.license_key;
+    if(wrap) wrap.style.display = 'block';
+  }
+
+  // Info
+  document.getElementById('info-nombre').textContent = datosRegistro.nombre || '—';
+  document.getElementById('info-binance').textContent = datosRegistro.binance_email || '—';
+  document.getElementById('info-verif').innerHTML = '<span style="color:var(--yellow)">Pendiente de configuración del bot</span>';
+  document.getElementById('info-exp').textContent = d.expiracion ? d.expiracion.slice(0,10) : '—';
+
+  // Guardar key en localStorage siempre que se muestre el éxito
+  if(d.license_key) {
+    licenseKeyRegistrada = d.license_key;
+    localStorage.setItem('crypto_binance_pending_license', d.license_key);
+  }
+
+  // Estado de emails
+  mostrarEstadoEmails(d);
+
+  document.getElementById('screen-2').style.display = 'none';
+  document.getElementById('screen-success').style.display = 'block';
+  setStep(3);
+}
+
+function mostrarEstadoEmails(d) {
+  const elAdmin   = document.getElementById('email-status-admin');
+  const elCliente = document.getElementById('email-status-cliente');
+  const txtAdmin  = document.getElementById('email-admin-txt');
+  const txtCli    = document.getElementById('email-cliente-txt');
+
+  // email_pending: true → los emails van en segundo plano, mostrar estado "enviando"
+  if(d.email_pending) {
+    emailFalloAdmin   = false;
+    emailFalloCliente = false;
+
+    elAdmin.style.display = 'flex';
+    elAdmin.className = 'email-status warn';
+    elAdmin.querySelector('span').textContent = '📤';
+    txtAdmin.textContent = 'Notificación al administrador enviándose en segundo plano...';
+
+    elCliente.style.display = 'flex';
+    elCliente.className = 'email-status warn';
+    elCliente.querySelector('span').textContent = '📤';
+    txtCli.textContent = 'Email de bienvenida enviándose — revisá tu bandeja en 1-2 min (y spam).';
+
+    // Mostrar botón Reenviar después de 90s por si el email no llega
+    setTimeout(() => {
+      if(document.getElementById('screen-success').style.display !== 'none') {
+        mostrarBotonFlotante();
+      }
+    }, 90000);
+    return;
+  }
+
+  emailFalloAdmin   = !d.email_admin_ok;
+  emailFalloCliente = !d.email_cliente_ok;
+
+  if(d.email_admin_ok !== null && d.email_admin_ok !== undefined){
+    elAdmin.style.display = 'flex';
+    elAdmin.className = 'email-status ' + (d.email_admin_ok ? 'ok' : 'warn');
+    elAdmin.querySelector('span').textContent = d.email_admin_ok ? '✅' : '⚠️';
+    txtAdmin.textContent = d.email_admin_ok
+      ? 'Datos enviados al administrador correctamente.'
+      : 'No se pudo enviar al administrador — reintentando automáticamente...';
+  }
+  if(d.email_cliente_ok !== null && d.email_cliente_ok !== undefined){
+    elCliente.style.display = 'flex';
+    elCliente.className = 'email-status ' + (d.email_cliente_ok ? 'ok' : 'warn');
+    elCliente.querySelector('span').textContent = d.email_cliente_ok ? '✅' : '⚠️';
+    txtCli.textContent = d.email_cliente_ok
+      ? 'Email de bienvenida enviado a tu correo.'
+      : 'No se pudo enviar el email de bienvenida — reintentando automáticamente...';
+  }
+
+  // Auto-reintento silencioso si algún email falló y tenemos la key
+  if((emailFalloAdmin || emailFalloCliente) && licenseKeyRegistrada) {
+    setTimeout(() => _autoReenviar(), 3000);
+  } else if(emailFalloAdmin || emailFalloCliente) {
+    mostrarBotonFlotante();
+  }
+}
+
+async function _autoReenviar() {
+  if(!licenseKeyRegistrada) { mostrarBotonFlotante(); return; }
+  try {
+    const r = await fetch('/api/reenviar-registro', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({license_key: licenseKeyRegistrada})
+    });
+    const d = await r.json();
+
+    const elAdmin   = document.getElementById('email-status-admin');
+    const elCliente = document.getElementById('email-status-cliente');
+    const txtAdmin  = document.getElementById('email-admin-txt');
+    const txtCli    = document.getElementById('email-cliente-txt');
+
+    if(d.email_admin_ok) {
+      emailFalloAdmin = false;
+      if(elAdmin){ elAdmin.className='email-status ok'; elAdmin.querySelector('span').textContent='✅'; }
+      if(txtAdmin) txtAdmin.textContent='Datos enviados al administrador correctamente.';
+    }
+    if(d.email_cliente_ok) {
+      emailFalloCliente = false;
+      if(elCliente){ elCliente.className='email-status ok'; elCliente.querySelector('span').textContent='✅'; }
+      if(txtCli) txtCli.textContent='Email de bienvenida enviado a tu correo.';
+    }
+
+    // Aún falla → mostrar botón flotante para reintento manual
+    if(emailFalloAdmin || emailFalloCliente) {
+      if(txtAdmin && emailFalloAdmin) txtAdmin.textContent='No se pudo enviar al administrador. Usá el botón de reintento.';
+      if(txtCli && emailFalloCliente) txtCli.textContent='No se pudo enviar el email. Revisá tu correo más tarde.';
+      mostrarBotonFlotante();
+    }
+  } catch(e) {
+    mostrarBotonFlotante();
+  }
+}
+
+// ── BOTÓN FLOTANTE ──
+function mostrarBotonFlotante() {
+  const btn = document.getElementById('btn-float-email');
+  btn.style.display = 'flex';
+}
+
+function ocultarBotonFlotante() {
+  document.getElementById('btn-float-email').style.display = 'none';
+}
+
+// ── MODAL REENVÍO ──
+function abrirModalReenvio() {
+  document.getElementById('reenvio-result').style.display = 'none';
+
+  // Intentar recuperar la key del DOM si no está en memoria
+  if(!licenseKeyRegistrada) {
+    const keyEnDOM = (document.getElementById('key-val') || {}).textContent?.trim();
+    if(keyEnDOM && keyEnDOM.length > 10) {
+      licenseKeyRegistrada = keyEnDOM;
+      localStorage.setItem('crypto_binance_pending_license', keyEnDOM);
+    }
+  }
+  // Segunda oportunidad: desde localStorage
+  if(!licenseKeyRegistrada) {
+    licenseKeyRegistrada = localStorage.getItem('iqbot_pending_license') || null;
+  }
+
+  const wrap  = document.getElementById('reenvio-key-wrap');
+  const input = document.getElementById('reenvio-key-input');
+
+  if(!licenseKeyRegistrada) {
+    wrap.style.display = 'block';
+    input.value = '';
+    input.style.borderColor = 'var(--border)';
+    document.getElementById('reenvio-detalle').innerHTML =
+      'Los datos de registro no pudieron enviarse automáticamente al administrador.<br>' +
+      'Pegá tu <b>License Key</b> (la que aparece en pantalla) y presioná <b>Reenviar</b>.';
+  } else {
+    wrap.style.display = 'none';
+    document.getElementById('reenvio-detalle').innerHTML =
+      'Los datos de registro no pudieron enviarse automáticamente al administrador. ' +
+      'Presioná <b>Reenviar</b> para intentarlo de nuevo.';
+  }
+  document.getElementById('modal-reenvio').style.display = 'flex';
+}
+
+function cerrarModalReenvio(e, forzar) {
+  if(forzar || e.target === document.getElementById('modal-reenvio')){
+    document.getElementById('modal-reenvio').style.display = 'none';
+  }
+}
+
+async function reenviarRegistro() {
+  let keyAUsar = licenseKeyRegistrada;
+
+  if(!keyAUsar) {
+    const input = document.getElementById('reenvio-key-input');
+    keyAUsar = input ? input.value.trim() : '';
+    if(!keyAUsar) {
+      mostrarResultadoReenvio(false, 'Pegá tu License Key en el campo de arriba.');
+      return;
+    }
+    licenseKeyRegistrada = keyAUsar;
+    localStorage.setItem('crypto_binance_pending_license', keyAUsar);
+    document.getElementById('reenvio-key-wrap').style.display = 'none';
+  }
+
+  const btn = document.getElementById('btn-reenviar');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>Enviando...';
+
+  try {
+    const r = await fetch('/api/reenviar-registro',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({license_key: licenseKeyRegistrada})
+    });
+    const d = await r.json();
+
+    if(d.email_admin_ok) emailFalloAdmin = false;
+    if(d.email_cliente_ok) emailFalloCliente = false;
+
+    mostrarResultadoReenvio(d.ok, d.mensaje);
+
+    // Actualizar indicadores en pantalla de éxito
+    if(d.email_admin_ok !== undefined){
+      const el = document.getElementById('email-status-admin');
+      const txt = document.getElementById('email-admin-txt');
+      if(el && d.email_admin_ok){
+        el.className = 'email-status ok';
+        el.querySelector('span').textContent = '✅';
+        txt.textContent = 'Datos enviados al administrador correctamente.';
+      }
+    }
+    if(d.email_cliente_ok !== undefined){
+      const el = document.getElementById('email-status-cliente');
+      const txt = document.getElementById('email-cliente-txt');
+      if(el && d.email_cliente_ok){
+        el.className = 'email-status ok';
+        el.querySelector('span').textContent = '✅';
+        txt.textContent = 'Email de bienvenida enviado a tu correo.';
+      }
+    }
+
+    // Si ambos ok, ocultar botón flotante y cerrar modal
+    if(!emailFalloAdmin && !emailFalloCliente){
+      ocultarBotonFlotante();
+      setTimeout(() => cerrarModalReenvio(null, true), 2000);
+    }
+  } catch(e) {
+    mostrarResultadoReenvio(false, 'Error de conexión. Verificá tu internet e intentá de nuevo.');
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '📤 Reenviar datos de registro';
+}
+
+function mostrarResultadoReenvio(ok, msg) {
+  const el = document.getElementById('reenvio-result');
+  el.style.display = 'block';
+  el.innerHTML = `
+    <div class="email-status ${ok ? 'ok' : 'warn'}">
+      <span>${ok ? '✅' : '⚠️'}</span>
+      <span>${msg}</span>
+    </div>`;
+}
+
+function mostrarPortal(data) {
+  const usuario = data.usuario || {};
+  document.getElementById('portal-key-val').textContent = data.license_key || '';
+  document.getElementById('p-nombre-hdr').textContent = usuario.nombre || '';
+  document.getElementById('p-exp').textContent = usuario.expiracion ? usuario.expiracion.slice(0,10) : '—';
+  document.getElementById('p-license-estado').textContent = usuario.estado || '—';
+  document.getElementById('p-tipo').textContent = Number.isFinite(Number(usuario.dias_restantes)) ? `${usuario.dias_restantes} días` : '—';
+  document.getElementById('p-binance-email').textContent = usuario.binance_email || '—';
+  document.getElementById('p-verif').textContent = usuario.verificado_binance ? 'Verificada' : 'Pendiente de configuración';
+  const estado = document.getElementById('p-bot-estado');
+  estado.textContent = usuario.bot_estado || 'detenido';
+  document.getElementById('overlay').style.display = 'none';
+  document.getElementById('portal').style.display = 'block';
+}
+
+async function cargarPortalDesdeUrl() {
+  const key = new URLSearchParams(window.location.search).get('key');
+  if(!key) return;
+  try {
+    const r = await fetch('/api/cliente/info?key=' + encodeURIComponent(key));
+    const d = await leerRespuestaApi(r, 'No se pudo cargar el panel.');
+    if(d.ok && d.usuario) {
+      licenseKeyRegistrada = key;
+      mostrarPortal({license_key:key, usuario:d.usuario});
+    }
+  } catch (_) { /* La página de registro permanece disponible si no se puede cargar la licencia. */ }
+}
+cargarPortalDesdeUrl();
+
+// ── DASHBOARD ──
+function irAlDashboard() {
+  const key = licenseKeyRegistrada || datosRegistro.license_key;
+  localStorage.removeItem('crypto_binance_pending_license');
+  localStorage.removeItem('iqbot_pending_license');
+  if(key){
+    localStorage.setItem('iqbot_license_key', key);
+    window.location.href = '/panel?key=' + encodeURIComponent(key);
+  } else {
+    window.location.href = '/panel';
+  }
+}
+
+// ── COPIAR ──
+function copyKey() {
+  const k = document.getElementById('key-val').textContent;
+  navigator.clipboard.writeText(k).then(() => toast('License key copiada ✓'));
+}
+function copyKeyPortal() {
+  const k = document.getElementById('portal-key-val').textContent;
+  navigator.clipboard.writeText(k).then(() => toast('License key copiada ✓'));
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>

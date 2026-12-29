@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>₿ Crypto Binance System IA — Panel Cliente</title>
+<style>
+:root{--bg:#0d1117;--surface:#161b22;--surface2:#21262d;--border:#30363d;--text:#c9d1d9;--muted:#8b949e;--green:#3fb950;--red:#f85149;--blue:#58a6ff;--yellow:#d29922}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;width:100%;max-width:500px;overflow:hidden}
+.card-head{background:linear-gradient(135deg,rgba(88,166,255,.08),rgba(63,185,80,.05));border-bottom:1px solid var(--border);padding:24px 28px;text-align:center}
+.card-head h1{font-size:18px;font-weight:800;color:var(--text);margin-bottom:4px}
+.card-head p{font-size:12px;color:var(--muted)}
+.card-body{padding:24px 28px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.field input{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:9px 12px;font-size:13px;outline:none;font-family:monospace;letter-spacing:1px}
+.field input:focus{border-color:var(--blue)}
+.field input.ok{border-color:var(--green)}
+.field input.err{border-color:var(--red)}
+.btn{width:100%;padding:10px;border-radius:7px;border:none;cursor:pointer;font-size:13px;font-weight:700;background:var(--blue);color:#000;margin-top:4px}
+.btn:hover{background:#388bfd}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.msg{margin-top:12px;padding:10px 14px;border-radius:7px;font-size:12px;display:none}
+.msg.ok{background:rgba(63,185,80,.1);color:var(--green);border:1px solid rgba(63,185,80,.2);display:block}
+.msg.err{background:rgba(248,81,73,.1);color:var(--red);border:1px solid rgba(248,81,73,.2);display:block}
+.spin{width:14px;height:14px;border:2px solid transparent;border-top-color:currentColor;border-radius:50%;animation:spin .6s linear infinite;display:inline-block;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.info-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px}
+.info-row:last-child{border-bottom:none}
+.info-row .lbl{color:var(--muted)}
+.info-row .val{font-weight:600}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600}
+.badge-activa{background:rgba(63,185,80,.15);color:var(--green);border:1px solid rgba(63,185,80,.3)}
+.badge-bloqueada{background:rgba(248,81,73,.15);color:var(--red);border:1px solid rgba(248,81,73,.3)}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="card-head">
+    <div style="font-size:32px;margin-bottom:8px">🔑</div>
+    <h1>Panel de Licencia</h1>
+    <p>₿ Crypto Binance System IA 3.6 — Activación Mensual</p>
+  </div>
+  <div class="card-body">
+    <!-- Estado de licencia -->
+    <div id="estado-lic" style="margin-bottom:20px">
+      <div class="info-row">
+        <span class="lbl">Estado</span>
+        <span class="val" id="pc-estado">Verificando...</span>
+      </div>
+      <div class="info-row">
+        <span class="lbl">Mes actual</span>
+        <span class="val" id="pc-mes">—</span>
+      </div>
+      <div class="info-row">
+        <span class="lbl">Mes activado</span>
+        <span class="val" id="pc-mes-activo">—</span>
+      </div>
+      <div class="info-row">
+        <span class="lbl">Expiración</span>
+        <span class="val" id="pc-exp">—</span>
+      </div>
+    </div>
+
+    <!-- Activar código mensual -->
+    <div id="form-codigo">
+      <div style="font-size:13px;font-weight:700;color:var(--yellow);margin-bottom:12px">
+        ⚠️ Código de activación requerido para este mes
+      </div>
+      <div class="field">
+        <label>Código de Activación Mensual</label>
+        <input type="text" id="pc-codigo" placeholder="XXXX-XXXX-XXXX-XXXX"
+               maxlength="19" autocomplete="off" spellcheck="false"
+               oninput="formatearCodigo(this)" onkeydown="if(event.key==='Enter')activar()">
+      </div>
+      <button class="btn" onclick="activar()" id="pc-btn">🔓 Activar Código</button>
+      <div id="pc-msg" class="msg"></div>
+    </div>
+
+    <div style="margin-top:20px;text-align:center;font-size:11px;color:var(--muted)">
+      <a href="/">← Volver al Dashboard</a>
+    </div>
+  </div>
+</div>
+
+<script>
+function formatearCodigo(input) {
+  let v = input.value.replace(/[^A-Za-z0-9]/g,'').toUpperCase();
+  let f = '';
+  for(let i=0;i<v.length&&i<16;i++){if(i>0&&i%4===0)f+='-';f+=v[i];}
+  input.value = f;
+}
+
+async function cargarEstado() {
+  try {
+    const r = await fetch('/api/licencia-estado');
+    const d = await r.json();
+    const meses = {'01':'Enero','02':'Febrero','03':'Marzo','04':'Abril','05':'Mayo','06':'Junio','07':'Julio','08':'Agosto','09':'Septiembre','10':'Octubre','11':'Noviembre','12':'Diciembre'};
+    const partes = (d.mes_actual||'').split('-');
+    const nombreMes = partes.length===2 ? (meses[partes[1]]||d.mes_actual) : d.mes_actual;
+    const anio = partes[0]||'';
+    
+    document.getElementById('pc-estado').innerHTML = d.autorizado && d.mes_activo
+      ? '<span class="badge badge-activa">✅ Activa</span>'
+      : '<span class="badge badge-bloqueada">🔒 Bloqueada</span>';
+    document.getElementById('pc-mes').textContent = d.mes_actual ? `${nombreMes} ${anio}` : '—';
+    document.getElementById('pc-mes-activo').textContent = d.mes_activado || '—';
+    document.getElementById('pc-exp').textContent = d.expiracion || 'Sin fecha';
+    
+    if (d.autorizado && d.mes_activo) {
+      document.getElementById('form-codigo').style.display = 'none';
+    } else {
+      document.getElementById('form-codigo').style.display = 'block';
+    }
+  } catch(e) {}
+}
+
+async function activar() {
+  const codigo = document.getElementById('pc-codigo').value.trim();
+  const btn = document.getElementById('pc-btn');
+  const msg = document.getElementById('pc-msg');
+  const input = document.getElementById('pc-codigo');
+  
+  if (!codigo || codigo.replace(/-/g,'').length < 16) {
+    input.className = 'err';
+    msg.className = 'msg err';
+    msg.textContent = '❌ Ingresá un código completo (XXXX-XXXX-XXXX-XXXX)';
+    return;
+  }
+  
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> Activando...';
+  input.className = '';
+  msg.className = 'msg';
+  
+  try {
+    const r = await fetch('/api/activar-mes', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({codigo})
+    });
+    const d = await r.json();
+    if (d.ok) {
+      input.className = 'ok';
+      msg.className = 'msg ok';
+      msg.textContent = d.mensaje || '✅ Código activado. Bot desbloqueado.';
+      setTimeout(cargarEstado, 1000);
+    } else {
+      input.className = 'err';
+      msg.className = 'msg err';
+      msg.textContent = d.mensaje || '❌ Código inválido.';
+    }
+  } catch(e) {
+    msg.className = 'msg err';
+    msg.textContent = '❌ Error de conexión.';
+  }
+  
+  btn.disabled = false;
+  btn.innerHTML = '🔓 Activar Código';
+}
+
+cargarEstado();
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+{
+  "version": "38.2.2-binance-native",
+  "fecha": "2026-12-29",
+  "pruebas_automaticas": {
+    "tests": 275,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "entorno": "Linux, Python 3.13, red bloqueada, Binance simulado",
+    "repetir": "python tools/verify_offline.py",
+    "detalle": "QA_38.2.2.xml"
+  },
+  "paquete_38.2.1_recibido": {
+    "tests": 225,
+    "passed": 193,
+    "failures": 32,
+    "nota": "Los 32 fallos, en tests/test_legacy_dashboard_hotfix.py; corregidos en 38.2.2"
+  },
+  "error_reportado": {
+    "reproducido_en_la_version_recibida": true,
+    "corregido": true
+  },
+  "ordenes_sin_respuesta": {
+    "entorno": "Binance simulado; los tres casos se reprodujeron en la versión recibida",
+    "corregido": [
+      "error ajeno del escáner: la orden se daba por rechazada y dejaba de vigilarse",
+      "orden que no llegó a Binance: operaciones y cambio de claves bloqueados para siempre; en SPOT, posición sin stop",
+      "segundo cierre parcial ejecutado sin respuesta: se vendía 0.899 con un objetivo de 0.599"
+    ]
+  },
+  "exe": {
+    "creado_con": "CREAR_EXE.bat desde el ZIP extraído, 722 s",
+    "sistema": "Windows simulado: Wine 11.0 con Python 3.12.16 de 64 bits",
+    "ajuste_solo_para_wine": "KMP_AFFINITY=disabled, porque Wine no implementa una función de Windows que usa PyTorch",
+    "comprobado": [
+      "crear contraseña en el primer uso",
+      "guardar claves DEMO y REAL",
+      "claves cargadas tras cerrar y volver a abrir",
+      "Probar Conexión: 20 de 20 respuestas con la causa correcta y el escáner en marcha",
+      "PyTorch y modelo cargados, también sin vcruntime140_threads.dll en el sistema",
+      "segunda copia detectada",
+      "puerto ocupado",
+      "BOT_PORT en .env junto al .exe",
+      "cierre durante el arranque",
+      "clave de cifrado perdida: conservar o apartar y volver a empezar"
+    ]
+  },
+  "actualizacion": "En Linux y ejecutando el código fuente, no el .exe. Con la carpeta Datos del ZIP recibido, usada antes con esa versión y claves inventadas: conserva contraseña y ajustes, y también las claves guardadas con SESSION_SECRET",
+  "no_probado": [
+    "Windows real",
+    "claves válidas de Binance",
+    "órdenes reales o DEMO",
+    "Telegram, OpenAI y correo con cuentas reales",
+    "rentabilidad"
+  ],
+  "claves_usadas": "Inventadas. Binance DEMO las rechazó con el código -2015, como corresponde.",
+  "ordenes_enviadas": 0
+}

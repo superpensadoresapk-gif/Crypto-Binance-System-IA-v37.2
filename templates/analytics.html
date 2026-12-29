@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analytics — Crypto Bot IA</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0e1a; --surface: #111827; --surface2: #1a2236; --surface3: #212d45;
+    --border: #1e2d4a; --accent: #f0b90b; --accent2: #0ecb81; --accent3: #3b82f6;
+    --danger: #f6465d; --warn: #f59e0b; --purple: #a78bfa;
+    --text: #e2e8f0; --text2: #94a3b8; --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+  /* Topbar */
+  .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: center; justify-content: space-between; height: 60px; position: sticky; top: 0; z-index: 100; }
+  .topbar-logo { display: flex; align-items: center; gap: 10px; font-size: 1rem; font-weight: 700; color: var(--accent); }
+  .topbar-logo span { color: var(--text2); font-weight: 400; font-size: 0.82rem; }
+  .topbar-nav { display: flex; gap: 6px; }
+  .nav-btn { padding: 6px 14px; border-radius: 7px; font-size: 0.8rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: transparent; color: var(--text2); text-decoration: none; transition: all .2s; }
+  .nav-btn:hover { background: var(--surface2); color: var(--text); }
+  .nav-btn.active { background: rgba(240,185,11,.15); color: var(--accent); border-color: rgba(240,185,11,.3); }
+
+  /* Main layout */
+  .main { padding: 24px; max-width: 1600px; margin: 0 auto; }
+  .section-title { font-size: 0.75rem; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* Grid */
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 20px; }
+  @media(max-width:1400px){.grid-5{grid-template-columns:repeat(3,1fr);}.grid-4{grid-template-columns:repeat(2,1fr);}}
+  @media(max-width:900px){.grid-5,.grid-4,.grid-3{grid-template-columns:repeat(2,1fr);}.grid-2{grid-template-columns:1fr;}}
+  @media(max-width:600px){.grid-5,.grid-4,.grid-3,.grid-2{grid-template-columns:1fr;}}
+
+  /* Cards */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+  .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .card-title { font-size: 0.78rem; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; }
+  .stat-big { font-size: 1.8rem; font-weight: 700; line-height: 1; margin: 6px 0 4px; }
+  .stat-sub { font-size: 0.78rem; color: var(--text2); }
+  .positive { color: var(--accent2); }
+  .negative { color: var(--danger); }
+  .neutral { color: var(--text2); }
+  .warn-color { color: var(--warn); }
+  .accent-color { color: var(--accent); }
+
+  /* KPI icon */
+  .kpi-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
+  .kpi-green { background: rgba(14,203,129,.12); }
+  .kpi-red { background: rgba(246,70,93,.12); }
+  .kpi-yellow { background: rgba(240,185,11,.12); }
+  .kpi-blue { background: rgba(59,130,246,.12); }
+  .kpi-purple { background: rgba(167,139,250,.12); }
+
+  /* Progress bar */
+  .progress-wrap { margin-top: 10px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text2); margin-bottom: 5px; }
+  .progress-track { height: 6px; background: var(--surface3); border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 3px; transition: width .8s ease; }
+  .fill-green { background: var(--accent2); }
+  .fill-red { background: var(--danger); }
+  .fill-yellow { background: var(--accent); }
+  .fill-blue { background: var(--accent3); }
+
+  /* Chart card */
+  .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 20px; }
+  .chart-wrap { position: relative; }
+
+  /* Insights */
+  .insight-list { display: flex; flex-direction: column; gap: 10px; }
+  .insight { display: flex; gap: 12px; align-items: flex-start; padding: 13px 15px; border-radius: 10px; border: 1px solid transparent; }
+  .insight.critical { background: rgba(246,70,93,.06); border-color: rgba(246,70,93,.2); }
+  .insight.warning { background: rgba(245,158,11,.06); border-color: rgba(245,158,11,.2); }
+  .insight.good { background: rgba(14,203,129,.06); border-color: rgba(14,203,129,.2); }
+  .insight.info { background: rgba(59,130,246,.06); border-color: rgba(59,130,246,.2); }
+  .insight-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 1px; }
+  .insight-body { flex: 1; }
+  .insight-title { font-size: 0.85rem; font-weight: 600; margin-bottom: 3px; }
+  .insight.critical .insight-title { color: var(--danger); }
+  .insight.warning .insight-title { color: var(--warn); }
+  .insight.good .insight-title { color: var(--accent2); }
+  .insight.info .insight-title { color: var(--accent3); }
+  .insight-desc { font-size: 0.78rem; color: var(--text2); line-height: 1.5; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  thead th { color: var(--text2); font-weight: 600; text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; font-size: 0.73rem; text-transform: uppercase; letter-spacing: .04em; }
+  tbody td { padding: 9px 10px; border-bottom: 1px solid rgba(30,45,74,.5); white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 20px; font-size: 0.7rem; font-weight: 600; }
+  .badge-tp { background: rgba(14,203,129,.15); color: var(--accent2); }
+  .badge-sl { background: rgba(246,70,93,.12); color: var(--danger); }
+  .badge-buy { background: rgba(14,203,129,.1); color: var(--accent2); }
+  .badge-sell { background: rgba(246,70,93,.1); color: var(--danger); }
+  .badge-spot { background: rgba(59,130,246,.1); color: var(--accent3); }
+  .badge-futures { background: rgba(167,139,250,.1); color: var(--purple); }
+  .badge-real { background: rgba(240,185,11,.1); color: var(--accent); }
+  .badge-demo { background: rgba(148,163,184,.1); color: var(--text2); }
+
+  /* Filter tabs */
+  .filter-tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-tab { padding: 5px 13px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: transparent; color: var(--text2); transition: all .2s; }
+  .filter-tab:hover { background: var(--surface2); color: var(--text); }
+  .filter-tab.active { background: rgba(240,185,11,.15); color: var(--accent); border-color: rgba(240,185,11,.3); }
+
+  /* Comparison bars */
+  .compare-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(30,45,74,.4); }
+  .compare-row:last-child { border-bottom: none; }
+  .compare-label { font-size: 0.78rem; color: var(--text2); width: 80px; flex-shrink: 0; }
+  .compare-bar-wrap { flex: 1; height: 8px; background: var(--surface3); border-radius: 4px; overflow: hidden; }
+  .compare-bar { height: 100%; border-radius: 4px; }
+  .compare-val { font-size: 0.78rem; font-weight: 600; width: 60px; text-align: right; flex-shrink: 0; }
+  .compare-count { font-size: 0.7rem; color: var(--text2); width: 50px; flex-shrink: 0; }
+
+  /* Spinner */
+  .spinner { display: flex; align-items: center; justify-content: center; padding: 60px; color: var(--text2); font-size: 0.85rem; gap: 10px; }
+  .spin { width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* Loading overlay */
+  #loading { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 999; flex-direction: column; gap: 14px; }
+  #loading .spin { width: 32px; height: 32px; border-width: 3px; }
+  #loading p { color: var(--text2); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="spin"></div>
+  <p>Cargando datos de trading...</p>
+</div>
+
+<div class="topbar">
+  <div class="topbar-logo">
+    📊 <span>Analytics</span>&nbsp;—&nbsp;Crypto Bot IA
+  </div>
+  <div class="topbar-nav">
+    <a href="/" class="nav-btn">Dashboard</a>
+    <a href="/analytics" class="nav-btn active">Analytics</a>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- KPI Row -->
+  <div class="section-title">Resumen General</div>
+  <div class="grid-5" id="kpi-grid">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Win Rate verificado</div>
+        <div class="kpi-icon kpi-yellow">🎯</div>
+      </div>
+      <div class="stat-big warn-color" id="kpi-winrate">—</div>
+      <div class="stat-sub" id="kpi-winrate-sub">—</div>
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-fill fill-yellow" id="prog-winrate" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">PnL verificado</div>
+        <div class="kpi-icon kpi-red">💰</div>
+      </div>
+      <div class="stat-big" id="kpi-pnl">—</div>
+      <div class="stat-sub" id="kpi-pnl-sub">—</div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Total Trades</div>
+        <div class="kpi-icon kpi-blue">📈</div>
+      </div>
+      <div class="stat-big accent-color" id="kpi-total">—</div>
+      <div class="stat-sub" id="kpi-total-sub">—</div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Mejor Trade</div>
+        <div class="kpi-icon kpi-green">🚀</div>
+      </div>
+      <div class="stat-big positive" id="kpi-best">—</div>
+      <div class="stat-sub" id="kpi-best-sub">—</div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Peor Trade</div>
+        <div class="kpi-icon kpi-red">💥</div>
+      </div>
+      <div class="stat-big negative" id="kpi-worst">—</div>
+      <div class="stat-sub" id="kpi-worst-sub">—</div>
+    </div>
+  </div>
+
+  <!-- Charts Row 1 -->
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="card-header">
+        <div class="card-title">PnL Acumulado por Tiempo</div>
+      </div>
+      <div class="chart-wrap" style="height:220px"><canvas id="chartPnlTime"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="card-header">
+        <div class="card-title">Distribución de Resultados</div>
+      </div>
+      <div class="chart-wrap" style="height:220px"><canvas id="chartDistrib"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Charts Row 2 -->
+  <div class="grid-3">
+    <div class="chart-card">
+      <div class="card-header">
+        <div class="card-title">PnL por Símbolo</div>
+      </div>
+      <div class="chart-wrap" style="height:220px"><canvas id="chartSymbol"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="card-header">
+        <div class="card-title">SPOT vs FUTURES</div>
+      </div>
+      <div id="spot-vs-futures" style="padding-top:8px"></div>
+    </div>
+    <div class="chart-card">
+      <div class="card-header">
+        <div class="card-title">BUY vs SELL</div>
+      </div>
+      <div id="buy-vs-sell" style="padding-top:8px"></div>
+    </div>
+  </div>
+
+  <!-- Insights -->
+  <div class="section-title">Diagnóstico e Insights</div>
+  <div class="grid-2" style="margin-bottom:20px">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Problemas Detectados</div></div>
+      <div class="insight-list" id="insights-problems"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Recomendaciones para Mejorar</div></div>
+      <div class="insight-list" id="insights-tips"></div>
+    </div>
+  </div>
+
+  <!-- Trade Table -->
+  <div class="section-title">Historial de Trades</div>
+  <div class="chart-card" style="margin-bottom:20px">
+    <div class="filter-tabs">
+      <button class="filter-tab active" onclick="filterTrades('all', this)">Todos</button>
+      <button class="filter-tab" onclick="filterTrades('TP', this)">TP (Ganados)</button>
+      <button class="filter-tab" onclick="filterTrades('SL', this)">SL (Perdidos)</button>
+      <button class="filter-tab" onclick="filterTrades('SPOT', this)">SPOT</button>
+      <button class="filter-tab" onclick="filterTrades('FUTURES', this)">FUTURES</button>
+      <button class="filter-tab" onclick="filterTrades('BUY', this)">BUY</button>
+      <button class="filter-tab" onclick="filterTrades('SELL', this)">SELL</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Símbolo</th>
+            <th>Dir.</th>
+            <th>Tipo</th>
+            <th>Cuenta</th>
+            <th>Entrada</th>
+            <th title="Estado interno local; no equivale por sí solo a fill conciliado">TP1 reg.</th>
+            <th>Salida</th>
+            <th>PnL $</th>
+            <th>PnL %</th>
+            <th>Estado</th>
+            <th>Contabilidad</th>
+            <th>Fecha</th>
+          </tr>
+        </thead>
+        <tbody id="trade-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let allTrades = [];
+const verifiedTrades = () => allTrades.filter(t => (t.pnl_accounting_status || 'LEGACY_UNVERIFIED').toUpperCase() === 'VERIFIED');
+const accountingLabel = status => ({VERIFIED: 'Verificado', ESTIMATED: 'Estimado', UNKNOWN: 'Desconocido', LEGACY_UNVERIFIED: 'Legacy sin verificar'})[status] || 'Legacy sin verificar';
+let charts = {};
+
+async function loadData() {
+  try {
+    const res = await fetch('/api/analytics/trades');
+    const data = await res.json();
+    allTrades = (data.trades || []).reverse();
+    document.getElementById('loading').style.display = 'none';
+    renderAll();
+  } catch (e) {
+    document.getElementById('loading').innerHTML = '<p style="color:var(--danger)">Error al cargar datos. Asegúrate de que el servidor esté corriendo.</p>';
+  }
+}
+
+function renderAll() {
+  computeKPIs();
+  renderChartPnlTime();
+  renderChartDistrib();
+  renderChartSymbol();
+  renderComparisons();
+  renderInsights();
+  renderTable(allTrades);
+}
+
+function computeKPIs() {
+  const t = verifiedTrades();
+  const wins = t.filter(x => x.pnl_usdt > 0);
+  const losses = t.filter(x => x.pnl_usdt < 0);
+  const decisive = wins.length + losses.length;
+  const winRate = decisive ? (wins.length / decisive * 100) : null;
+  const totalPnl = t.reduce((s, x) => s + (x.pnl_usdt || 0), 0);
+  const estimated = allTrades.filter(x => (x.pnl_accounting_status || 'LEGACY_UNVERIFIED').toUpperCase() === 'ESTIMATED');
+  const estimatedPnl = estimated.reduce((s, x) => s + (x.pnl_usdt || 0), 0);
+  const best = t.length ? t.reduce((a, b) => (a.pnl_usdt||0) > (b.pnl_usdt||0) ? a : b, t[0]) : null;
+  const worst = t.length ? t.reduce((a, b) => (a.pnl_usdt||0) < (b.pnl_usdt||0) ? a : b, t[0]) : null;
+  const totalFees = Math.abs(t.reduce((s, x) => s + (x.fee || 0), 0));
+  const avgWin = wins.length ? wins.reduce((s,x)=>s+x.pnl_usdt,0)/wins.length : 0;
+  const avgLoss = losses.length ? Math.abs(losses.reduce((s,x)=>s+x.pnl_usdt,0)/losses.length) : 0;
+
+  el('kpi-winrate').textContent = winRate === null ? 'N/D' : winRate.toFixed(1) + '%';
+  el('kpi-winrate').className = 'stat-big ' + (winRate === null ? 'warn-color' : winRate >= 50 ? 'positive' : winRate >= 35 ? 'warn-color' : 'negative');
+  el('kpi-winrate-sub').textContent = `${wins.length} ganados / ${losses.length} perdidos verificados (n=${decisive})`;
+  el('prog-winrate').style.width = (winRate || 0) + '%';
+  el('prog-winrate').className = 'progress-fill ' + (winRate === null ? '' : winRate >= 50 ? 'fill-green' : winRate >= 35 ? 'fill-yellow' : 'fill-red');
+
+  const pnlSign = totalPnl >= 0 ? '+' : '';
+  el('kpi-pnl').textContent = t.length ? pnlSign + totalPnl.toFixed(2) + ' USDT' : 'N/D';
+  el('kpi-pnl').className = 'stat-big ' + (t.length ? (totalPnl >= 0 ? 'positive' : 'negative') : 'neutral');
+  el('kpi-pnl-sub').textContent = t.length
+    ? `Comisiones verificadas: -$${totalFees.toFixed(2)}`
+    : `Sin trades verificados · PnL estimado (${estimated.length}): ${estimatedPnl >= 0 ? '+' : ''}${estimatedPnl.toFixed(2)} USDT`;
+
+  el('kpi-total').textContent = allTrades.length;
+  el('kpi-total-sub').textContent = `${t.length} verificados; ${allTrades.length - t.length} estimados, desconocidos o legacy`;
+
+  if (best) {
+    el('kpi-best').textContent = '+$' + (best.pnl_usdt||0).toFixed(2);
+    el('kpi-best-sub').textContent = `${best.symbol} ${best.side} ${best.market_type}`;
+  }
+  if (worst) {
+    el('kpi-worst').textContent = '$' + (worst.pnl_usdt||0).toFixed(2);
+    el('kpi-worst-sub').textContent = `${worst.symbol} ${worst.side} ${worst.market_type}`;
+  }
+}
+
+function renderChartPnlTime() {
+  const sorted = [...verifiedTrades()].sort((a, b) => new Date(a.closed_at) - new Date(b.closed_at));
+  let cumPnl = 0;
+  const labels = [];
+  const data = [];
+  const colors = [];
+  sorted.forEach((t, i) => {
+    cumPnl += (t.pnl_usdt || 0);
+    labels.push(i + 1);
+    data.push(+cumPnl.toFixed(3));
+    colors.push(cumPnl >= 0 ? 'rgba(14,203,129,0.8)' : 'rgba(246,70,93,0.8)');
+  });
+  destroyChart('chartPnlTime');
+  const ctx = document.getElementById('chartPnlTime').getContext('2d');
+  charts['chartPnlTime'] = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'PnL Acumulado (USDT)',
+        data,
+        borderColor: data[data.length-1] >= 0 ? '#0ecb81' : '#f6465d',
+        backgroundColor: data[data.length-1] >= 0 ? 'rgba(14,203,129,0.08)' : 'rgba(246,70,93,0.08)',
+        borderWidth: 2,
+        pointRadius: 3,
+        pointBackgroundColor: colors,
+        fill: true,
+        tension: 0.3
+      }]
+    },
+    options: chartOpts('Trade #', 'USDT')
+  });
+}
+
+function renderChartDistrib() {
+  const buckets = {'> +5%':0, '+1% a +5%':0, '0% a +1%':0, '-1% a 0%':0, '-5% a -1%':0, '< -5%':0};
+  verifiedTrades().forEach(t => {
+    const p = t.pnl_pct || 0;
+    if (p > 5) buckets['> +5%']++;
+    else if (p > 1) buckets['+1% a +5%']++;
+    else if (p >= 0) buckets['0% a +1%']++;
+    else if (p >= -1) buckets['-1% a 0%']++;
+    else if (p >= -5) buckets['-5% a -1%']++;
+    else buckets['< -5%']++;
+  });
+  destroyChart('chartDistrib');
+  const ctx = document.getElementById('chartDistrib').getContext('2d');
+  charts['chartDistrib'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: Object.keys(buckets),
+      datasets: [{
+        label: 'Trades',
+        data: Object.values(buckets),
+        backgroundColor: ['#0ecb81','#22c55e','#86efac','#fca5a5','#f6465d','#991b1b'],
+        borderRadius: 6
+      }]
+    },
+    options: { ...chartOpts('Rango PnL%', 'Trades'), plugins: { legend: { display: false } } }
+  });
+}
+
+function renderChartSymbol() {
+  const sym = {};
+  verifiedTrades().forEach(t => {
+    const s = t.symbol.trim();
+    if (!sym[s]) sym[s] = { pnl: 0, count: 0 };
+    sym[s].pnl += (t.pnl_usdt || 0);
+    sym[s].count++;
+  });
+  const entries = Object.entries(sym).sort((a,b) => b[1].pnl - a[1].pnl);
+  const labels = entries.map(e => e[0].replace('USDT',''));
+  const data = entries.map(e => +e[1].pnl.toFixed(3));
+  const colors = data.map(v => v >= 0 ? 'rgba(14,203,129,0.75)' : 'rgba(246,70,93,0.75)');
+  destroyChart('chartSymbol');
+  const ctx = document.getElementById('chartSymbol').getContext('2d');
+  charts['chartSymbol'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'PnL (USDT)',
+        data,
+        backgroundColor: colors,
+        borderRadius: 6
+      }]
+    },
+    options: { ...chartOpts('Símbolo', 'USDT'), plugins: { legend: { display: false } } }
+  });
+}
+
+function renderComparisons() {
+  const t = verifiedTrades();
+  const spot = t.filter(t => t.market_type === 'SPOT');
+  const futures = t.filter(t => t.market_type === 'FUTURES');
+  const buys = t.filter(t => t.side === 'BUY');
+  const sells = t.filter(t => t.side === 'SELL');
+
+  const spotDecisive = spot.filter(t => t.pnl_usdt !== 0).length;
+  const futDecisive = futures.filter(t => t.pnl_usdt !== 0).length;
+  const spotWR = spotDecisive ? spot.filter(t=>t.pnl_usdt>0).length/spotDecisive*100 : null;
+  const futWR = futDecisive ? futures.filter(t=>t.pnl_usdt>0).length/futDecisive*100 : null;
+  const spotPnl = spot.reduce((s,t)=>s+(t.pnl_usdt||0),0);
+  const futPnl = futures.reduce((s,t)=>s+(t.pnl_usdt||0),0);
+
+  const buyDecisive = buys.filter(t => t.pnl_usdt !== 0).length;
+  const sellDecisive = sells.filter(t => t.pnl_usdt !== 0).length;
+  const buyWR = buyDecisive ? buys.filter(t=>t.pnl_usdt>0).length/buyDecisive*100 : null;
+  const sellWR = sellDecisive ? sells.filter(t=>t.pnl_usdt>0).length/sellDecisive*100 : null;
+  const buyPnl = buys.reduce((s,t)=>s+(t.pnl_usdt||0),0);
+  const sellPnl = sells.reduce((s,t)=>s+(t.pnl_usdt||0),0);
+
+  document.getElementById('spot-vs-futures').innerHTML = compareHTML([
+    { label: 'SPOT', wr: spotWR, pnl: spotPnl, count: spot.length, color: '#3b82f6' },
+    { label: 'FUTURES', wr: futWR, pnl: futPnl, count: futures.length, color: '#a78bfa' },
+  ]);
+
+  document.getElementById('buy-vs-sell').innerHTML = compareHTML([
+    { label: 'BUY', wr: buyWR, pnl: buyPnl, count: buys.length, color: '#0ecb81' },
+    { label: 'SELL', wr: sellWR, pnl: sellPnl, count: sells.length, color: '#f6465d' },
+  ]);
+}
+
+function compareHTML(items) {
+  return items.map(item => `
+    <div style="margin-bottom:18px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span style="font-size:.85rem;font-weight:700;color:${item.color}">${item.label}</span>
+        <span style="font-size:.75rem;color:var(--text2)">${item.count} trades</span>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:6px">
+        <div style="flex:1;height:8px;background:var(--surface3);border-radius:4px;overflow:hidden">
+          <div style="width:${item.wr === null ? 0 : item.wr}%;height:100%;background:${item.color};border-radius:4px;transition:width .8s"></div>
+        </div>
+        <span style="font-size:.78rem;font-weight:700;color:${item.color};width:45px;text-align:right">${item.wr === null ? 'N/D' : item.wr.toFixed(1) + '%'}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:.75rem;color:var(--text2)">
+        <span>Win Rate verificado</span>
+        <span style="color:${item.pnl>=0?'#0ecb81':'#f6465d'};font-weight:600">PnL: ${item.pnl>=0?'+':''}${item.pnl.toFixed(2)} USDT</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderInsights() {
+  const t = verifiedTrades();
+  const wins = t.filter(x => x.pnl_usdt > 0);
+  const losses = t.filter(x => x.pnl_usdt < 0);
+  const decisive = wins.length + losses.length;
+  const winRate = decisive ? wins.length / decisive * 100 : null;
+  const totalPnl = t.reduce((s, x) => s + (x.pnl_usdt || 0), 0);
+  const avgWin = wins.length ? wins.reduce((s,x)=>s+x.pnl_usdt,0)/wins.length : 0;
+  const avgLoss = losses.length ? Math.abs(losses.reduce((s,x)=>s+x.pnl_usdt,0)/losses.length) : 0;
+  const rrRatio = avgLoss > 0 ? avgWin / avgLoss : 0;
+
+  const futures = t.filter(x => x.market_type === 'FUTURES');
+  const futDecisive = futures.filter(x => x.pnl_usdt !== 0).length;
+  const futWR = futDecisive ? futures.filter(x=>x.pnl_usdt>0).length/futDecisive*100 : null;
+  const futPnl = futures.reduce((s,x)=>s+(x.pnl_usdt||0),0);
+
+  const sells = t.filter(x => x.side === 'SELL');
+  const sellDecisive = sells.filter(x => x.pnl_usdt !== 0).length;
+  const sellWR = sellDecisive ? sells.filter(x=>x.pnl_usdt>0).length/sellDecisive*100 : null;
+
+  const sym = {};
+  t.forEach(x => {
+    const s = x.symbol.trim();
+    if (!sym[s]) sym[s] = { pnl: 0, count: 0 };
+    sym[s].pnl += (x.pnl_usdt||0);
+    sym[s].count++;
+  });
+
+  const worstSym = Object.entries(sym).sort((a,b)=>a[1].pnl-b[1].pnl)[0];
+  const mostTraded = Object.entries(sym).sort((a,b)=>b[1].count-a[1].count)[0];
+  const bigLoss = t.reduce((a,b)=>(a.pnl_usdt||0)<(b.pnl_usdt||0)?a:b,t[0]);
+
+  const problems = [];
+  const tips = [];
+
+  if (winRate === null) {
+    problems.push({ type: 'warning', icon: 'ℹ️', title: 'Win rate verificado no disponible', desc: 'No hay trades cerrados con contabilidad verificada. Los registros estimados, desconocidos y legacy se muestran en el historial, pero no entran en estas métricas.' });
+  } else if (winRate < 40) {
+    problems.push({ type: 'critical', icon: '🚨', title: `Win rate bajo: ${winRate.toFixed(1)}%`, desc: `Menos de 4 de cada 10 trades son ganadores. Para ser rentable necesitas al menos 40% win rate con buen ratio riesgo/beneficio, o mejorar la calidad de las señales de entrada.` });
+  } else if (winRate < 50) {
+    problems.push({ type: 'warning', icon: '⚠️', title: `Win rate por debajo del 50%: ${winRate.toFixed(1)}%`, desc: `Aunque no es crítico, mejorar la selección de entradas puede aumentar significativamente la rentabilidad.` });
+  }
+
+  if (decisive > 0 && rrRatio < 1) {
+    problems.push({ type: 'critical', icon: '📉', title: `Ratio ganancia/pérdida desfavorable: ${rrRatio.toFixed(2)}`, desc: `Tus pérdidas promedio ($${avgLoss.toFixed(2)}) son mayores que tus ganancias promedio ($${avgWin.toFixed(2)}). Necesitas mejorar el Take Profit o ajustar el Stop Loss.` });
+  }
+
+  if (futPnl < -0.5) {
+    problems.push({ type: 'critical', icon: '🔴', title: `Futuros con pérdidas: $${futPnl.toFixed(2)}`, desc: `Los trades de FUTURES están destruyendo capital (WR ${futWR.toFixed(1)}%). El apalancamiento amplifica las pérdidas. Considera reducir el tamaño de posición en futuros.` });
+  }
+
+  if (sellWR !== null && sellWR < 25) {
+    problems.push({ type: 'warning', icon: '⬇️', title: `SELL trades muy débiles: ${sellWR.toFixed(1)}% WR`, desc: `Tus operaciones en corto (SELL) tienen una tasa de éxito muy baja. El mercado podría estar en tendencia alcista, haciendo difícil operar en corto.` });
+  }
+
+  if (bigLoss && bigLoss.pnl_pct < -50) {
+    problems.push({ type: 'critical', icon: '💥', title: `Trade catastrófico: ${bigLoss.symbol} ${bigLoss.pnl_pct?.toFixed(1)}%`, desc: `Un solo trade con pérdida de más del 50% es una señal de gestión de riesgo deficiente. El apalancamiento excesivo en futuros puede liquidar la cuenta rápidamente.` });
+  }
+
+  if (mostTraded && mostTraded[1].count > t.length * 0.35) {
+    problems.push({ type: 'warning', icon: '🎯', title: `Concentración en ${mostTraded[0].replace('USDT','')}: ${mostTraded[1].count} trades`, desc: `${Math.round(mostTraded[1].count/t.length*100)}% de todos los trades son en un solo símbolo. La falta de diversificación aumenta el riesgo.` });
+  }
+
+  // Tips
+  tips.push({ type: 'info', icon: '📊', title: 'Mejora el ratio riesgo/beneficio', desc: 'Configura Take Profit al menos 3x el Stop Loss. Si tu SL es 1%, el TP debe ser mínimo 3%. Esto permite ser rentable incluso con 25% win rate.' });
+
+  if (sellWR !== null && sellWR < 30) {
+    tips.push({ type: 'good', icon: '✅', title: 'Reduce o elimina trades SELL', desc: `Con solo ${sellWR.toFixed(1)}% de win rate en shorts, considera operar solo en largo (BUY) si el mercado está en tendencia alcista. Esto mejora estadísticamente tus resultados.` });
+  }
+
+  if (futPnl < 0) {
+    tips.push({ type: 'warning', icon: '⚡', title: 'Reduce apalancamiento en Futuros', desc: 'Usa máximo 5-10x de apalancamiento. Un movimiento adverso del 4% con 25x equivale al 100% de pérdida. Posiciones más pequeñas = más consistencia.' });
+  }
+
+  tips.push({ type: 'info', icon: '🕐', title: 'Analiza los horarios de trading', desc: 'Identifica en qué horas del día tus trades tienen mejores resultados. Evita operar en horarios de baja liquidez o alta volatilidad sin dirección clara.' });
+
+  tips.push({ type: 'good', icon: '🛡️', title: 'Implementa regla de pérdida diaria máxima', desc: 'Detén el trading si pierdes más del 3-5% del capital en un día. Esto evita las rachas destructivas donde se acumulan pérdidas consecutivas.' });
+
+  if (mostTraded && mostTraded[1].count > t.length * 0.35) {
+    tips.push({ type: 'info', icon: '🌐', title: 'Diversifica en más símbolos', desc: `Distribuye las operaciones entre 4-6 pares diferentes. Si ${mostTraded[0].replace('USDT','')} tiene un movimiento adverso, no afectará toda tu cartera.` });
+  }
+
+  document.getElementById('insights-problems').innerHTML = problems.map(insightHTML).join('');
+  document.getElementById('insights-tips').innerHTML = tips.map(insightHTML).join('');
+}
+
+function insightHTML(i) {
+  return `<div class="insight ${i.type}">
+    <div class="insight-icon">${i.icon}</div>
+    <div class="insight-body">
+      <div class="insight-title">${i.title}</div>
+      <div class="insight-desc">${i.desc}</div>
+    </div>
+  </div>`;
+}
+
+let currentFilter = 'all';
+function filterTrades(filter, btn) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  let filtered = allTrades;
+  if (filter === 'TP') filtered = allTrades.filter(t => t.status === 'CLOSED_TP');
+  else if (filter === 'SL') filtered = allTrades.filter(t => t.status === 'CLOSED_SL');
+  else if (filter === 'SPOT') filtered = allTrades.filter(t => t.market_type === 'SPOT');
+  else if (filter === 'FUTURES') filtered = allTrades.filter(t => t.market_type === 'FUTURES');
+  else if (filter === 'BUY') filtered = allTrades.filter(t => t.side === 'BUY');
+  else if (filter === 'SELL') filtered = allTrades.filter(t => t.side === 'SELL');
+  renderTable(filtered);
+}
+
+function renderTable(trades) {
+  const tbody = document.getElementById('trade-tbody');
+  if (!trades.length) {
+    tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;color:var(--text2);padding:30px">Sin datos</td></tr>';
+    return;
+  }
+  tbody.innerHTML = trades.map((t, i) => {
+    const accounting = (t.pnl_accounting_status || 'LEGACY_UNVERIFIED').toUpperCase();
+    const known = accounting === 'VERIFIED' || accounting === 'ESTIMATED';
+    const estimated = accounting === 'ESTIMATED';
+    const pnl = Number(t.pnl_usdt || 0);
+    const pct = Number(t.pnl_pct || 0);
+    const tp1Registered = t.tp1_hit === true ? 'Sí' : t.tp1_hit === false ? 'No' : 'N/D';
+    const pnlClass = pnl > 0 ? 'positive' : pnl < 0 ? 'negative' : 'neutral';
+    const pnlSign = pnl > 0 ? '+' : '';
+    const pctSign = pct > 0 ? '+' : '';
+    const sym = (t.symbol || '').trim();
+    const date = t.closed_at ? t.closed_at.toString().substring(0, 16) : '—';
+    const closeLabel = t.close_price_source === 'reconciliation_no_fill'
+      ? 'N/D (sin fill)'
+      : (known && t.close_price != null ? `${estimated ? '~' : ''}$${Number(t.close_price).toFixed(4)}` : 'N/D');
+    const pnlLabel = known ? `${estimated ? '~' : ''}${pnlSign}$${pnl.toFixed(2)}` : 'N/D';
+    const pctLabel = known ? `${estimated ? '~' : ''}${pctSign}${pct.toFixed(2)}%` : 'N/D';
+    return `<tr>
+      <td style="color:var(--text2)">${i+1}</td>
+      <td style="font-weight:600">${sym.replace('USDT','<span style="color:var(--text2);font-weight:400">USDT</span>')}</td>
+      <td><span class="badge badge-${(t.side||'').toLowerCase()}">${t.side||'—'}</span></td>
+      <td><span class="badge badge-${(t.market_type||'').toLowerCase()}">${t.market_type||'—'}</span></td>
+      <td><span class="badge badge-${(t.account||'').toLowerCase()}">${t.account||'—'}</span></td>
+      <td style="color:var(--text2)">$${(t.entry_price||0).toFixed(4)}</td>
+      <td title="Estado interno del bot; no equivale por sí solo a un fill conciliado">${tp1Registered}</td>
+      <td style="color:var(--text2)" title="${t.close_price_source || ''}">${closeLabel}</td>
+      <td class="${known ? pnlClass : 'neutral'}" style="font-weight:600">${pnlLabel}</td>
+      <td class="${known ? pnlClass : 'neutral'}">${pctLabel}</td>
+      <td><span class="badge badge-${t.status==='CLOSED_TP'?'tp':'sl'}">${t.status||'—'}</span></td>
+      <td title="${accounting}">${accountingLabel(accounting)}</td>
+      <td style="color:var(--text2)">${date}</td>
+    </tr>`;
+  }).join('');
+}
+
+function chartOpts(xLabel, yLabel) {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#1a2236',
+        borderColor: '#1e2d4a',
+        borderWidth: 1,
+        titleColor: '#e2e8f0',
+        bodyColor: '#94a3b8',
+        padding: 10
+      }
+    },
+    scales: {
+      x: {
+        grid: { color: 'rgba(30,45,74,0.5)' },
+        ticks: { color: '#94a3b8', font: { size: 11 } }
+      },
+      y: {
+        grid: { color: 'rgba(30,45,74,0.5)' },
+        ticks: { color: '#94a3b8', font: { size: 11 } }
+      }
+    }
+  };
+}
+
+function destroyChart(id) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+
+function el(id) { return document.getElementById(id); }
+
+loadData();
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+CRYPTO BINANCE SYSTEM IA - 38.2.2  (Binance DEMO / REAL)
+=======================================================
+
+CREAR EL .EXE (Windows 10/11 de 64 bits)
+1. Si no tienes Python 3.11, 3.12 o 3.13 de 64 bits, instala "Windows installer
+   (64-bit)" desde https://www.python.org/downloads/release/python-31210/
+   y marca "Add python.exe to PATH". CREAR_EXE.bat no acepta Python 3.14.
+2. Extrae el ZIP completo en una ruta corta, por ejemplo C:\CryptoBot
+3. Doble clic en CREAR_EXE.bat. Necesita internet y unos 3 GB libres; la primera
+   vez tarda varios minutos.
+4. El programa queda en:  dist\Crypto Binance System IA\
+   Mueve o copia SIEMPRE esa carpeta entera, no solo el .exe.
+   No está firmado: Windows puede avisar de "editor desconocido".
+
+PRIMER USO
+1. Abre "Crypto Binance System IA.exe" y crea tu contraseña (mínimo 12 caracteres).
+2. En el panel entra en API Config con el usuario admin y esa contraseña.
+3. Pega la API Key y el API Secret juntos, guarda y pulsa "Probar Conexión".
+   DEMO necesita claves de Binance Demo Trading, no las de la cuenta real.
+4. Verifica cuenta, permisos y saldo ANTES de activar AutoTrader. Guardar claves
+   deja AutoTrader apagado a propósito.
+
+Ya no hay que rellenar SESSION_SECRET ni crear el archivo .env: la clave de cifrado
+se crea sola una vez y se reutiliza siempre.
+
+DÓNDE ESTÁN TUS DATOS
+  Con el .exe:       %APPDATA%\Crypto Binance System IA\Datos
+                     (botón "Abrir carpeta de datos")
+  Con python main.py: carpeta Datos del proyecto
+Haz copia de la carpeta entera. Sin .session_secret.key, o si cambias el nombre del
+PC, las claves guardadas no se pueden leer: el programa lo avisa y, si aceptas, aparta
+una copia y te las vuelve a pedir. No compartas esa carpeta.
+El programa crea además en el Escritorio "Crypto Binance System IA - Reportes" con tres
+informes. No guardes ahí archivos tuyos: borra cualquier otro que encuentre.
+
+OPERAR EN REAL
+Está bloqueado por defecto. Hace falta una licencia que lo permita y un archivo .env
+junto al .exe (o en la raíz del proyecto) con:  BINANCE_REAL_TRADING_ENABLED=1
+No lo quites con posiciones REAL abiertas: también bloquearía cierres y stops. Para
+dejar de abrir operaciones, apaga AutoTrader.
+Cierra las posiciones del bot desde el panel. Si las cierras en Binance, AutoTrader queda
+bloqueado; README.md explica cómo reanudarlo (final del apartado 5).
+
+SIN .EXE
+  python -m pip install -r requirements.txt
+  python tools/setup_admin.py
+  python main.py            y abre http://127.0.0.1:5000
+
+Más detalle: README.md. Cambios de esta versión: LEEME_PARCHE.md.
+Las pruebas no certifican operaciones en tu cuenta ni rentabilidad.

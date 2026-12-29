@@ -1,0 +1,41 @@
+{
+  "setup_admin_exit": 0,
+  "login_ok": true,
+  "http_status": {
+    "/": 200,
+    "/legacy": 200,
+    "/health": 200,
+    "/api/status": 200,
+    "/api/config": 200,
+    "/api/diagnostics/signals": 200,
+    "/api/model/card": 200,
+    "/api/neural/status": 200,
+    "/api/risk/status": 200,
+    "/api/account/balance": 200
+  },
+  "authenticated_settings": 200,
+  "mode": "DEMO",
+  "backend": "EXCHANGE",
+  "analysis_mode": "TECHNICAL",
+  "auto_trading": false,
+  "model": {
+    "ready": true,
+    "entry_eligible": false,
+    "input_size": 47,
+    "arch": "residual_v2",
+    "health_reason": "Modelo degradado según validación: degraded_bluechip, degraded_altcoin, degraded_microcap",
+    "model_id": "20261229T002600Z_b7acba42"
+  },
+  "balance_source": "UNVERIFIED",
+  "exchange_verified": false,
+  "total_usdt": null,
+  "available_usdt": null,
+  "api_connected": false,
+  "agent_active": false,
+  "execution_ready": false,
+  "rendered_js_scripts_checked": 2,
+  "read_only_cli_without_keys_exit": 2,
+  "network": "Application HTTP and INET TCP blocked; no keys in CLI subprocess",
+  "orders_sent_to_user_accounts": 0,
+  "scope": "ASGI+JS syntax, not full browser interaction/remote certification"
+}

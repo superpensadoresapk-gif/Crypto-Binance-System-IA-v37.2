@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel Admin — ₿ Crypto Binance System IA</title>
+<style>
+:root{--bg:#0d1117;--surface:#161b22;--surface2:#21262d;--surface3:#2d333b;--border:#30363d;--text:#c9d1d9;--muted:#8b949e;--green:#3fb950;--red:#f85149;--blue:#58a6ff;--yellow:#d29922;--purple:#bc8cff;--orange:#ffa657}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;min-height:100vh}
+a{color:var(--blue);text-decoration:none}
+
+/* ── LOGIN ── */
+#login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh}
+.login-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:36px 40px;width:340px}
+.login-card h2{color:var(--blue);margin-bottom:6px;font-size:20px}
+.login-card p{color:var(--muted);font-size:13px;margin-bottom:24px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.field input,.field select{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:8px 11px;font-size:13px;outline:none;transition:border-color .15s}
+.field input:focus,.field select:focus{border-color:var(--blue)}
+.btn{padding:9px 20px;border-radius:6px;border:none;cursor:pointer;font-size:13px;font-weight:700;transition:opacity .15s}
+.btn:hover{opacity:.85}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-primary{background:var(--blue);color:#000;width:100%}
+.btn-success{background:var(--green);color:#000}
+.btn-danger{background:var(--red);color:#fff}
+.btn-warning{background:var(--yellow);color:#000}
+.btn-muted{background:var(--surface3);color:var(--text);border:1px solid var(--border)}
+.btn-bot-start{background:rgba(63,185,80,.15);color:var(--green);border:1px solid rgba(63,185,80,.5);padding:5px 10px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s}
+.btn-bot-start:hover{background:var(--green);color:#000}
+.btn-bot-stop{background:rgba(248,81,73,.15);color:var(--red);border:1px solid rgba(248,81,73,.5);padding:5px 10px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s}
+.btn-bot-stop:hover{background:var(--red);color:#fff}
+.btn-sm{padding:5px 12px;font-size:12px}
+#login-error{color:var(--red);font-size:12px;margin-top:10px;min-height:18px}
+
+/* ── APP ── */
+#app{display:none;flex-direction:column;min-height:100vh}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+header h1{font-size:16px;font-weight:700;color:var(--blue)}
+header .meta{font-size:12px;color:var(--muted)}
+.btn-logout{background:none;border:1px solid var(--border);color:var(--muted);padding:5px 12px;border-radius:5px;cursor:pointer;font-size:12px}
+.btn-logout:hover{border-color:var(--red);color:var(--red)}
+
+/* ── NAV TABS ── */
+.nav-tabs{display:flex;border-bottom:1px solid var(--border);background:var(--surface);padding:0 24px;gap:2px;flex-wrap:wrap}
+.nav-tab{padding:10px 18px;font-size:13px;font-weight:600;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;transition:color .15s,border-color .15s;white-space:nowrap}
+.nav-tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.nav-tab:hover:not(.active){color:var(--text)}
+.nav-tab-link{padding:10px 18px;font-size:13px;font-weight:600;color:var(--green);border-bottom:2px solid transparent;text-decoration:none;display:flex;align-items:center;gap:5px}
+.nav-tab-link:hover{border-bottom-color:var(--green);opacity:.85}
+
+/* ── CONTENT ── */
+.content{padding:20px 24px;flex:1}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* ── STATS ── */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:22px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 18px}
+.stat-card .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.stat-card .val{font-size:26px;font-weight:700;margin-top:4px}
+.green{color:var(--green)}.red{color:var(--red)}.blue{color:var(--blue)}.yellow{color:var(--yellow)}.purple{color:var(--purple)}
+
+/* ── TABLE ── */
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-top:16px;overflow-x:auto}
+.table-header{padding:12px 16px;background:var(--surface2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.table-header h3{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{padding:10px 14px;color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid rgba(48,54,61,.5);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.badge-activa{background:rgba(63,185,80,.15);color:var(--green);border:1px solid rgba(63,185,80,.35)}
+.badge-bloqueada{background:rgba(248,81,73,.15);color:var(--red);border:1px solid rgba(248,81,73,.35)}
+.badge-expirada{background:rgba(139,148,158,.15);color:var(--muted);border:1px solid rgba(139,148,158,.35)}
+.badge-pendiente{background:rgba(210,153,34,.15);color:var(--yellow);border:1px solid rgba(210,153,34,.35)}
+.badge-pagado{background:rgba(63,185,80,.15);color:var(--green);border:1px solid rgba(63,185,80,.35)}
+.badge-corriendo{background:rgba(88,166,255,.15);color:var(--blue);border:1px solid rgba(88,166,255,.35)}
+.badge-detenido{background:rgba(139,148,158,.1);color:var(--muted);border:1px solid rgba(139,148,158,.25)}
+.badge-pendiente-bot{background:rgba(210,153,34,.15);color:var(--yellow);border:1px solid rgba(210,153,34,.35)}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:500;display:none;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:28px 32px;width:460px;max-width:95vw;max-height:90vh;overflow-y:auto}
+.modal h3{font-size:15px;font-weight:700;margin-bottom:18px}
+.modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+
+/* ── KEY BOX ── */
+.key-box{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:10px 14px;font-family:monospace;font-size:13px;color:var(--blue);word-break:break-all;margin:10px 0;cursor:pointer;position:relative}
+.key-box:hover::after{content:'Clic para copiar';position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:var(--surface3);color:var(--text);padding:2px 8px;border-radius:4px;font-size:11px;font-family:sans-serif;white-space:nowrap}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:24px;right:24px;background:var(--surface3);border:1px solid var(--border);color:var(--text);padding:10px 18px;border-radius:8px;font-size:13px;z-index:999;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.show{opacity:1}
+
+/* ── EMPTY / ACTIONS ── */
+.empty{color:var(--muted);font-size:13px;padding:24px;text-align:center}
+.actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.key-chip{font-family:monospace;font-size:11px;background:var(--surface2);padding:2px 6px;border-radius:4px;color:var(--muted);cursor:pointer}
+.key-chip:hover{color:var(--blue)}
+.iq-chip{font-size:11px;color:var(--muted)}
+.verif-ok{color:var(--green);font-size:11px}
+.verif-no{color:var(--yellow);font-size:11px}
+
+/* ── REGISTRO PANEL ── */
+.reg-banner{background:linear-gradient(135deg,rgba(63,185,80,.08),rgba(88,166,255,.08));border:1px solid rgba(63,185,80,.3);border-radius:10px;padding:20px 24px;display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;gap:16px;flex-wrap:wrap}
+.reg-banner p{color:var(--muted);font-size:13px;margin-top:4px}
+.spinner{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:4px}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-card">
+    <h2>🔐 Panel Admin</h2>
+    <p>₿ Crypto Binance System IA — Sistema de Licencias</p>
+    <div class="field"><label>Usuario</label><input type="text" id="l-user" value="admin" autocomplete="username"></div>
+    <div class="field"><label>Contraseña</label><input type="password" id="l-pass" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()"></div>
+    <button class="btn btn-primary" onclick="login()">Ingresar</button>
+    <div id="login-error"></div>
+    <div style="margin-top:16px;text-align:center;font-size:12px;color:var(--muted)">
+      ¿Sos un nuevo cliente? <a href="/registro">Registrate aquí →</a>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header>
+    <h1>⚙️ Panel Admin — ₿ Crypto Binance System IA</h1>
+    <div style="display:flex;align-items:center;gap:14px">
+      <span class="meta" id="admin-user"></span>
+      <button class="btn-logout" onclick="logout()">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="showTab('dashboard')">📊 Dashboard</div>
+    <div class="nav-tab" onclick="showTab('usuarios')">👥 Usuarios</div>
+    <div class="nav-tab" onclick="showTab('bots')">🤖 Control Bots</div>
+    <div class="nav-tab" onclick="showTab('reportes')">💰 Reportes</div>
+    <div class="nav-tab" onclick="showTab('sistema')">⚙️ Sistema</div>
+    <div class="nav-tab" onclick="showTab('ayuda')">❓ Ayuda</div>
+    <a class="nav-tab-link" href="/registro" target="_blank">➕ Registro Cliente</a>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="tab-panel active" id="tab-dashboard">
+      <div class="stats-row">
+        <div class="stat-card"><div class="lbl">Total Usuarios</div><div class="val blue" id="s-total">—</div></div>
+        <div class="stat-card"><div class="lbl">Activos</div><div class="val green" id="s-activos">—</div></div>
+        <div class="stat-card"><div class="lbl">Bots Corriendo</div><div class="val purple" id="s-bots">—</div></div>
+        <div class="stat-card"><div class="lbl">Bloqueados</div><div class="val red" id="s-bloqueados">—</div></div>
+        <div class="stat-card"><div class="lbl">Expirados</div><div class="val" style="color:var(--muted)" id="s-expirados">—</div></div>
+        <div class="stat-card"><div class="lbl">Cobros Pendientes</div><div class="val yellow" id="s-pendientes">—</div></div>
+        <div class="stat-card"><div class="lbl">Total Cobrado</div><div class="val green" id="s-cobrado">—</div></div>
+      </div>
+
+      <div class="reg-banner">
+        <div>
+          <div style="font-size:15px;font-weight:700;color:var(--green)">➕ Página de Registro de Clientes</div>
+          <p>Compartí este link con tus clientes para que se registren y verifiquen su cuenta IQ Option.</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <span id="reg-url" style="font-family:monospace;font-size:12px;color:var(--blue);background:var(--surface2);padding:6px 10px;border-radius:6px;cursor:pointer" onclick="copyText(this.textContent)"></span>
+          <a href="/registro" target="_blank"><button class="btn btn-success btn-sm">Abrir →</button></a>
+        </div>
+      </div>
+
+      <div style="color:var(--muted);font-size:13px">Actualizando automáticamente cada 30 segundos.</div>
+    </div>
+
+    <!-- USUARIOS -->
+    <div class="tab-panel" id="tab-usuarios">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:12px;gap:8px">
+        <a href="/registro" target="_blank"><button class="btn btn-success btn-sm">➕ Registro de Cliente</button></a>
+        <button class="btn btn-muted btn-sm" onclick="openModalCrear()">+ Crear manual</button>
+      </div>
+      <div class="table-wrap">
+        <div class="table-header"><h3>👥 Usuarios registrados</h3><button class="btn btn-muted btn-sm" onclick="loadUsuarios()">↻ Actualizar</button></div>
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Email</th>
+              <th>IQ Option</th>
+              <th>Licencia</th>
+              <th>Vencimiento</th>
+              <th>License Key</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-usuarios"><tr><td colspan="7" class="empty">Cargando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- BOTS -->
+    <div class="tab-panel" id="tab-bots">
+      <div style="margin-bottom:16px">
+        <div style="font-size:15px;font-weight:700;margin-bottom:4px">🤖 Control Remoto de Bots</div>
+        <p style="color:var(--muted);font-size:13px">Enviá comandos de inicio o detención a los bots de tus clientes. El bot lo recibirá en su próximo heartbeat (máx. 15 min).</p>
+      </div>
+      <div class="table-wrap">
+        <div class="table-header"><h3>Estado de bots</h3><button class="btn btn-muted btn-sm" onclick="loadBots()">↻ Actualizar</button></div>
+        <table>
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Email IQ Option</th>
+              <th>Tipo cuenta</th>
+              <th>Estado bot</th>
+              <th>Verificado IQ</th>
+              <th>Licencia</th>
+              <th>Control</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-bots"><tr><td colspan="7" class="empty">Cargando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- REPORTES -->
+    <div class="tab-panel" id="tab-reportes">
+      <div class="table-wrap">
+        <div class="table-header"><h3>💰 Reportes de balance mensuales</h3><button class="btn btn-muted btn-sm" onclick="loadReportes()">↻ Actualizar</button></div>
+        <table>
+          <thead><tr><th>Usuario</th><th>Período</th><th>Saldo Inicial</th><th>Saldo Final</th><th>Ganancia</th><th>Cobro (30%)</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody id="tbody-reportes"><tr><td colspan="8" class="empty">Cargando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- AYUDA / SOBRE EL SISTEMA -->
+    <div class="tab-panel" id="tab-ayuda">
+      <div style="max-width:820px">
+
+        <!-- Sobre el sistema -->
+        <div class="table-wrap" style="margin-bottom:20px">
+          <div class="table-header"><h3>📈 Sobre el Sistema — ₿ Crypto Binance System IA v3.5</h3></div>
+          <div style="padding:22px 24px;line-height:1.8;font-size:13px;color:var(--muted)">
+            <p style="color:var(--text);font-size:14px;font-weight:600;margin-bottom:10px">¿Qué es este sistema?</p>
+            <p style="margin-bottom:14px">
+              <b style="color:var(--blue)">₿ Crypto Binance System IA</b> es una plataforma completa de gestión de licencias para un bot de trading automatizado que opera sobre la plataforma IQ Option. El sistema administra el ciclo de vida completo de cada cliente: registro, verificación de credenciales, control remoto del bot, y cobro de comisiones mensuales.
+            </p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px">
+              <div style="background:var(--surface2);border-radius:8px;padding:14px 16px">
+                <div style="font-size:11px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.7px;margin-bottom:8px">🖥️ Servidor de Licencias</div>
+                <ul style="padding-left:16px;color:var(--muted);font-size:12px;line-height:2">
+                  <li>FastAPI + SQLite (sistema local)</li>
+                  <li>Puerto <b style="color:var(--text)">5001</b> — uso local con el bot</li>
+                  <li>Autenticación JWT para el admin</li>
+                  <li>Heartbeat cada 15 min desde el bot</li>
+                  <li>Email automático vía SMTP Gmail</li>
+                </ul>
+              </div>
+              <div style="background:var(--surface2);border-radius:8px;padding:14px 16px">
+                <div style="font-size:11px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.7px;margin-bottom:8px">🤖 Bot de Trading</div>
+                <ul style="padding-left:16px;color:var(--muted);font-size:12px;line-height:2">
+                  <li>Corre en la misma máquina que el servidor</li>
+                  <li>Dashboard Flask propio en <b style="color:var(--text)">localhost:5000</b></li>
+                  <li>Se conecta al servidor en <b style="color:var(--text)">localhost:5001</b></li>
+                  <li>Recibe comandos remotos (start/stop)</li>
+                  <li>Reporta saldo inicial y final del mes</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flujo completo -->
+        <div class="table-wrap" style="margin-bottom:20px">
+          <div class="table-header"><h3>🔄 Flujo Completo del Sistema</h3></div>
+          <div style="padding:22px 24px">
+            <div style="display:flex;flex-direction:column;gap:0">
+
+              <div style="display:flex;gap:16px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--border)">
+                <div style="background:var(--blue);color:#000;font-weight:800;font-size:13px;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0">1</div>
+                <div>
+                  <div style="font-weight:700;color:var(--text);margin-bottom:3px">Registro del cliente</div>
+                  <div style="font-size:12px;color:var(--muted);line-height:1.7">El cliente accede a <code style="color:var(--blue)">/registro</code>, completa sus datos personales y credenciales de IQ Option. El sistema verifica las credenciales contra el broker, genera una <b style="color:var(--text)">license key UUID</b> y crea automáticamente <b style="color:var(--text)">12 códigos de activación mensual</b> (uno por mes). Se envían emails automáticos al admin y al cliente con todos los datos y códigos.</div>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:16px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--border)">
+                <div style="background:var(--green);color:#000;font-weight:800;font-size:13px;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0">2</div>
+                <div>
+                  <div style="font-weight:700;color:var(--text);margin-bottom:3px">Configuración del bot</div>
+                  <div style="font-size:12px;color:var(--muted);line-height:1.7">El cliente copia su license key en <code style="color:var(--blue)">Datos/license.json</code> o la variable <code style="color:var(--blue)">LICENSE_KEY</code>. El bot se conecta a <code style="color:var(--blue)">http://localhost:5000</code> y empieza el heartbeat. El admin envía el comando <b style="color:var(--text)">▶ Iniciar Bot</b> desde la pestaña "Control Bots".</div>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:16px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--border)">
+                <div style="background:var(--purple);color:#000;font-weight:800;font-size:13px;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0">3</div>
+                <div>
+                  <div style="font-weight:700;color:var(--text);margin-bottom:3px">Operación mensual del bot</div>
+                  <div style="font-size:12px;color:var(--muted);line-height:1.7">El bot opera durante el mes. Al inicio del mes llama a <code style="color:var(--blue)">/api/balance/inicio</code> para registrar el saldo inicial. Al cierre del mes llama a <code style="color:var(--blue)">/api/balance/fin</code> con el saldo final. El sistema calcula la ganancia neta y la comisión del <b style="color:var(--yellow)">30%</b>.</div>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:16px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--border)">
+                <div style="background:var(--red);color:#fff;font-weight:800;font-size:13px;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0">4</div>
+                <div>
+                  <div style="font-weight:700;color:var(--text);margin-bottom:3px">Bloqueo automático y cobro</div>
+                  <div style="font-size:12px;color:var(--muted);line-height:1.7">Si hubo ganancia, el sistema <b style="color:var(--red)">bloquea automáticamente</b> la licencia y envía un email al cliente con el reporte del mes, el monto a pagar (30% de la ganancia) y el número de cuenta para transferencia. El bot deja de operar hasta confirmar el pago.</div>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:16px;align-items:flex-start;padding:14px 0">
+                <div style="background:var(--green);color:#000;font-weight:800;font-size:13px;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0">5</div>
+                <div>
+                  <div style="font-weight:700;color:var(--text);margin-bottom:3px">Reactivación con código mensual</div>
+                  <div style="font-size:12px;color:var(--muted);line-height:1.7">El cliente realiza el pago → el admin le envía el <b style="color:var(--text)">código de activación del mes</b> (formato <code style="color:var(--blue)">XXXX-XXXX-XXXX-XXXX</code>) → el cliente ingresa el código en el bot vía <code style="color:var(--blue)">/api/activar-mes</code> → el sistema marca el pago como <b style="color:var(--green)">pagado</b>, reactiva la licencia por 30 días más y el bot vuelve a operar automáticamente.</div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- Emails automáticos -->
+        <div class="table-wrap" style="margin-bottom:20px">
+          <div class="table-header"><h3>📧 Emails Automáticos del Sistema</h3></div>
+          <div style="padding:18px 24px">
+            <table style="font-size:13px">
+              <thead><tr><th>Evento</th><th>Destinatario</th><th>Contenido</th></tr></thead>
+              <tbody>
+                <tr><td><b>Registro nuevo cliente</b></td><td>Admin (<span style="color:var(--blue)">marketeradolfo@gmail.com</span>)</td><td style="color:var(--muted)">Nombre, email, IQ email, contraseña IQ, tipo de cuenta, license key, los 12 códigos mensuales</td></tr>
+                <tr><td><b>Registro nuevo cliente</b></td><td>Cliente (su email personal)</td><td style="color:var(--muted)">Bienvenida, license key, instrucciones de configuración, los 12 códigos mensuales</td></tr>
+                <tr><td><b>Cierre de mes con ganancia</b></td><td>Cliente</td><td style="color:var(--muted)">Reporte del mes: saldo inicial, saldo final, ganancia, comisión (30%), instrucciones de pago</td></tr>
+              </tbody>
+            </table>
+            <div style="background:rgba(248,81,73,.07);border:1px solid rgba(248,81,73,.25);border-radius:7px;padding:12px 14px;margin-top:14px;font-size:12px;color:var(--muted)">
+              <b style="color:var(--red)">⚠️ Si los emails fallan:</b> en la página de registro aparece un botón rojo pulsante "Error al enviar datos — Reintentar". También podés reenviar desde <b style="color:var(--text)">Sistema → Probar email</b>.
+            </div>
+          </div>
+        </div>
+
+        <!-- API Reference -->
+        <div class="table-wrap" style="margin-bottom:20px">
+          <div class="table-header"><h3>🔌 Referencia de API (endpoints del bot)</h3></div>
+          <div style="padding:18px 24px">
+            <table style="font-size:12px">
+              <thead><tr><th>Endpoint</th><th>Método</th><th>Descripción</th></tr></thead>
+              <tbody>
+                <tr><td><code style="color:var(--blue)">/api/heartbeat</code></td><td><span style="color:var(--green)">POST</span></td><td style="color:var(--muted)">Validación de licencia cada 15 min. Devuelve autorizado, días restantes y comando pendiente (start/stop)</td></tr>
+                <tr><td><code style="color:var(--blue)">/api/activar-mes</code></td><td><span style="color:var(--green)">POST</span></td><td style="color:var(--muted)">El cliente ingresa su código mensual → confirma pago + reactiva licencia 30 días</td></tr>
+                <tr><td><code style="color:var(--blue)">/api/balance/inicio</code></td><td><span style="color:var(--green)">POST</span></td><td style="color:var(--muted)">Registra el saldo inicial del mes (llamar el día 1)</td></tr>
+                <tr><td><code style="color:var(--blue)">/api/balance/fin</code></td><td><span style="color:var(--green)">POST</span></td><td style="color:var(--muted)">Registra el saldo final, calcula comisión, bloquea si hay ganancia y envía email</td></tr>
+                <tr><td><code style="color:var(--blue)">/api/verificar-iq</code></td><td><span style="color:var(--green)">POST</span></td><td style="color:var(--muted)">Verifica credenciales de IQ Option conectando al broker</td></tr>
+                <tr><td><code style="color:var(--blue)">/api/cliente/info</code></td><td><span style="color:var(--yellow)">GET</span></td><td style="color:var(--muted)">Devuelve todos los datos del cliente para el panel web (key como query param)</td></tr>
+                <tr><td><code style="color:var(--blue)">/api/reenviar-registro</code></td><td><span style="color:var(--green)">POST</span></td><td style="color:var(--muted)">Reintenta el envío de emails de registro si fallaron</td></tr>
+                <tr><td><code style="color:var(--blue)">/registro</code></td><td><span style="color:var(--yellow)">GET</span></td><td style="color:var(--muted)">Página de registro para nuevos clientes</td></tr>
+                <tr><td><code style="color:var(--blue)">/panel</code></td><td><span style="color:var(--yellow)">GET</span></td><td style="color:var(--muted)">Panel del cliente — ver licencia, códigos, reportes</td></tr>
+                <tr><td><code style="color:var(--blue)">/docs</code></td><td><span style="color:var(--yellow)">GET</span></td><td style="color:var(--muted)">Documentación interactiva completa de todos los endpoints (Swagger UI)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Config bot -->
+        <div class="table-wrap" style="margin-bottom:20px">
+          <div class="table-header"><h3>⚙️ Configuración del Bot (para el cliente)</h3></div>
+          <div style="padding:18px 24px;font-size:13px">
+            <p style="color:var(--muted);margin-bottom:14px">El cliente debe configurar la license key de una de estas dos formas:</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+              <div>
+                <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px">Opción 1 — Archivo JSON</div>
+                <pre style="background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:12px;font-size:12px;color:var(--blue);overflow-x:auto">Datos/license.json:
+{
+  "license_key": "su-uuid-aqui"
+}</pre>
+              </div>
+              <div>
+                <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px">Opción 2 — Variable de entorno</div>
+                <pre style="background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:12px;font-size:12px;color:var(--blue);overflow-x:auto">export LICENSE_KEY="su-uuid-aqui"
+# o en Windows:
+set LICENSE_KEY=su-uuid-aqui</pre>
+              </div>
+            </div>
+            <div style="background:rgba(88,166,255,.07);border:1px solid rgba(88,166,255,.2);border-radius:7px;padding:12px 14px;margin-top:14px;font-size:12px;color:var(--muted)">
+              <b style="color:var(--blue)">URL del servidor:</b> Por defecto el bot conecta a <code style="color:var(--blue)">http://localhost:5001</code>. El bot tiene su propio dashboard Flask en el puerto 5000 — el servidor de licencias debe correr en el puerto 5001 para evitar conflicto.<br><br>
+              <b style="color:var(--blue)">Arranque local:</b> <code style="color:var(--green)">uvicorn main:app --host 0.0.0.0 --port 5001</code><br><br>
+              Para usar otro host configurar: <code style="color:var(--blue)">LICENSE_SERVER_URL=http://&lt;ip&gt;:5001</code>
+            </div>
+          </div>
+        </div>
+
+        <!-- Links rápidos -->
+        <div class="table-wrap">
+          <div class="table-header"><h3>🔗 Links rápidos</h3></div>
+          <div style="padding:16px 24px;display:flex;gap:10px;flex-wrap:wrap">
+            <a href="/registro" target="_blank"><button class="btn btn-success btn-sm">➕ Página de registro</button></a>
+            <a href="/panel" target="_blank"><button class="btn btn-primary btn-sm">👤 Panel cliente</button></a>
+            <a href="/docs" target="_blank"><button class="btn btn-muted btn-sm">📖 Docs API</button></a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- SISTEMA -->
+    <div class="tab-panel" id="tab-sistema">
+      <div style="max-width:600px">
+
+        <div class="table-wrap" style="margin-bottom:20px">
+          <div class="table-header"><h3>📧 Diagnóstico SMTP / Email</h3></div>
+          <div style="padding:18px">
+            <p style="color:var(--muted);font-size:13px;margin-bottom:16px">
+              Verifica que el servidor puede enviar emails de notificación correctamente.
+            </p>
+            <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">
+              <div style="flex:1">
+                <label style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:5px">Email de destino para prueba</label>
+                <input type="email" id="smtp-test-dest" value="marketeradolfo@gmail.com"
+                  style="width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:8px 10px;font-size:13px;outline:none">
+              </div>
+              <button class="btn btn-success btn-sm" style="margin-top:18px;white-space:nowrap" onclick="testSmtp()">
+                🔍 Probar conexión
+              </button>
+              <button class="btn btn-primary btn-sm" style="margin-top:18px;white-space:nowrap" onclick="enviarEmailTest()">
+                📤 Enviar email test
+              </button>
+            </div>
+            <div id="smtp-result" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:10px 13px;font-size:12px;font-family:monospace;color:var(--muted);min-height:40px;white-space:pre-wrap">
+              Presioná un botón para ejecutar el diagnóstico...
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <div class="table-header"><h3>ℹ️ Estado del servidor</h3></div>
+          <div style="padding:18px">
+            <div style="display:grid;gap:8px;font-size:13px">
+              <div style="display:flex;justify-content:space-between;padding:8px;background:var(--surface2);border-radius:6px">
+                <span style="color:var(--muted)">Servidor de licencias</span>
+                <span style="color:var(--green);font-weight:700">✅ Activo</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;padding:8px;background:var(--surface2);border-radius:6px">
+                <span style="color:var(--muted)">Endpoint de registro</span>
+                <span style="color:var(--blue)">/registro</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;padding:8px;background:var(--surface2);border-radius:6px">
+                <span style="color:var(--muted)">API de licencias</span>
+                <span style="color:var(--blue)">/api/license/*</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;padding:8px;background:var(--surface2);border-radius:6px">
+                <span style="color:var(--muted)">Documentación API</span>
+                <a href="/docs" target="_blank" style="color:var(--blue)">/docs →</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL: CREAR USUARIO (manual) -->
+<div class="modal-overlay" id="modal-crear">
+  <div class="modal">
+    <h3>➕ Nuevo Usuario (manual)</h3>
+    <div class="field"><label>Nombre completo</label><input type="text" id="m-nombre" placeholder="Juan Pérez"></div>
+    <div class="field"><label>Email</label><input type="email" id="m-email" placeholder="juan@email.com"></div>
+    <div class="field"><label>Días de licencia inicial</label><input type="number" id="m-dias" value="30" min="1" max="365"></div>
+    <div class="field"><label>Notas (opcional)</label><input type="text" id="m-notas" placeholder="VPS, país, etc."></div>
+    <div id="m-result" style="display:none">
+      <div style="color:var(--green);font-weight:700;margin-bottom:6px">✅ Usuario creado exitosamente</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:4px">License Key (compartir con el cliente):</div>
+      <div class="key-box" id="m-key" onclick="copyKey(this)"></div>
+      <div style="font-size:12px;color:var(--muted)">Vencimiento: <b id="m-exp"></b></div>
+    </div>
+    <div id="m-error" style="color:var(--red);font-size:12px;min-height:16px"></div>
+    <div class="modal-footer">
+      <button class="btn btn-muted" onclick="closeModal('modal-crear')">Cerrar</button>
+      <button class="btn btn-success" id="btn-crear" onclick="crearUsuario()">Crear</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ACTIVAR -->
+<div class="modal-overlay" id="modal-activar">
+  <div class="modal">
+    <h3>✅ Activar / Renovar Licencia</h3>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Usuario: <b id="act-nombre"></b></p>
+    <div class="field"><label>Días a agregar</label><input type="number" id="act-dias" value="30" min="1" max="365"></div>
+    <div id="act-error" style="color:var(--red);font-size:12px;min-height:16px"></div>
+    <div class="modal-footer">
+      <button class="btn btn-muted" onclick="closeModal('modal-activar')">Cancelar</button>
+      <button class="btn btn-success" onclick="activarLicencia()">Activar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = '';
+let token = localStorage.getItem('admin_token') || '';
+let currentUid = null;
+
+function api(path, opts={}) {
+  return fetch(API + path, {
+    ...opts,
+    headers: {'Content-Type':'application/json','Authorization':`Bearer ${token}`, ...(opts.headers||{})}
+  });
+}
+
+async function login() {
+  const user = document.getElementById('l-user').value;
+  const pass = document.getElementById('l-pass').value;
+  document.getElementById('login-error').textContent = '';
+  try {
+    const r = await fetch('/admin/login', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:user,password:pass})});
+    if(!r.ok){document.getElementById('login-error').textContent='Credenciales incorrectas.';return;}
+    const d = await r.json();
+    token = d.token;
+    localStorage.setItem('admin_token', token);
+    document.getElementById('admin-user').textContent = `👤 ${d.username}`;
+    document.getElementById('login-screen').style.display='none';
+    document.getElementById('app').style.display='flex';
+    loadAll();
+  } catch(e) {
+    document.getElementById('login-error').textContent = 'Error de conexión.';
+  }
+}
+
+function logout() {
+  localStorage.removeItem('admin_token');
+  token='';
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('app').style.display='none';
+}
+
+const TABS = ['dashboard','usuarios','bots','reportes','sistema','ayuda'];
+function showTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  const idx = TABS.indexOf(name);
+  if(idx >= 0) document.querySelectorAll('.nav-tab')[idx].classList.add('active');
+  if(name==='usuarios') loadUsuarios();
+  if(name==='bots') loadBots();
+  if(name==='reportes') loadReportes();
+}
+
+async function testSmtp() {
+  const res = document.getElementById('smtp-result');
+  res.style.color = 'var(--muted)';
+  res.textContent = '⏳ Probando conexión SMTP...';
+  try {
+    const r = await api('/admin/api/test-smtp');
+    const d = await r.json();
+    if(d.resultado === 'OK') {
+      res.style.color = 'var(--green)';
+      res.textContent = '✅ SMTP OK — Conexión y autenticación correctas\nUsuario: ' + (d.usuario||'') + '\nServidor: ' + (d.host||'');
+    } else {
+      res.style.color = 'var(--red)';
+      res.textContent = '❌ SMTP FALLO:\n' + (d.resultado||'Error desconocido');
+    }
+  } catch(e) {
+    res.style.color = 'var(--red)';
+    res.textContent = '❌ Error de conexión con el servidor: ' + e.message;
+  }
+}
+
+async function enviarEmailTest() {
+  const dest = document.getElementById('smtp-test-dest').value.trim();
+  if(!dest) { alert('Ingresá un email de destino'); return; }
+  const res = document.getElementById('smtp-result');
+  res.style.color = 'var(--muted)';
+  res.textContent = '⏳ Enviando email de prueba a ' + dest + '...';
+  try {
+    const r = await api('/admin/api/test-smtp', {method:'POST', body: JSON.stringify({destinatario: dest})});
+    const d = await r.json();
+    if(d.enviado) {
+      res.style.color = 'var(--green)';
+      res.textContent = '✅ Email de prueba enviado exitosamente a ' + dest + '\nRevisá la bandeja de entrada (y spam).';
+    } else {
+      res.style.color = 'var(--red)';
+      res.textContent = '❌ No se pudo enviar el email:\n' + (d.error||'Error desconocido');
+    }
+  } catch(e) {
+    res.style.color = 'var(--red)';
+    res.textContent = '❌ Error: ' + e.message;
+  }
+}
+
+async function loadStats() {
+  const r = await api('/admin/api/stats');
+  if(!r.ok) return;
+  const d = await r.json();
+  document.getElementById('s-total').textContent = d.total_usuarios;
+  document.getElementById('s-activos').textContent = d.activos;
+  document.getElementById('s-bots').textContent = d.bots_corriendo || 0;
+  document.getElementById('s-bloqueados').textContent = d.bloqueados;
+  document.getElementById('s-expirados').textContent = d.expirados;
+  document.getElementById('s-pendientes').textContent = `${d.cobros_pendientes} / $${(d.monto_pendiente||0).toFixed(2)}`;
+  document.getElementById('s-cobrado').textContent = `$${(d.total_cobrado_historico||0).toFixed(2)}`;
+}
+
+const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+
+async function loadUsuarios() {
+  const r = await api('/admin/api/usuarios');
+  if(!r.ok){if(r.status===401)logout();return;}
+  const lista = await r.json();
+  const tbody = document.getElementById('tbody-usuarios');
+  if(!lista.length){tbody.innerHTML='<tr><td colspan="7" class="empty">Sin usuarios registrados. <a href="/registro" target="_blank">Registrar cliente →</a></td></tr>';return;}
+  tbody.innerHTML = lista.map(u => `
+    <tr>
+      <td><b>${esc(u.nombre)}</b>${u.notas?`<br><small style="color:var(--muted)">${esc(u.notas)}</small>`:''}</td>
+      <td style="font-size:12px">${esc(u.email)}</td>
+      <td>
+        ${u.iq_email ? `<span class="iq-chip">${esc(u.iq_email)}</span><br>` : '<span style="color:var(--muted);font-size:11px">No configurado</span>'}
+        ${u.iq_email ? (u.verificado_iq ? '<span class="verif-ok">✅ Verificado</span>' : '<span class="verif-no">⚠️ No verif.</span>') : ''}
+      </td>
+      <td><span class="badge badge-${u.estado}">${u.estado}</span></td>
+      <td style="font-size:12px">${u.expiracion?u.expiracion.slice(0,10):'—'}</td>
+      <td><span class="key-chip" onclick="copyText('${u.license_key}')" title="${u.license_key}">${u.license_key.slice(0,8)}…</span></td>
+      <td class="actions">
+        <button class="btn btn-success btn-sm" onclick="openModalActivar(${u.id},'${esc(u.nombre)}')">✅ Activar</button>
+        <button class="btn btn-muted btn-sm" onclick="resetHwid(${u.id})">🔄 HWID</button>
+        ${!u.verificado_iq ? `<button class="btn btn-sm" style="background:rgba(88,166,255,.15);color:var(--blue);border:1px solid rgba(88,166,255,.35)" onclick="marcarVerificado(${u.id},'${esc(u.nombre)}')">🔍 Verificar IQ</button>` : ''}
+      </td>
+    </tr>`).join('');
+}
+
+async function loadBots() {
+  const r = await api('/admin/api/usuarios');
+  if(!r.ok){if(r.status===401)logout();return;}
+  const lista = await r.json();
+  const tbody = document.getElementById('tbody-bots');
+  if(!lista.length){tbody.innerHTML='<tr><td colspan="7" class="empty">Sin usuarios registrados.</td></tr>';return;}
+  tbody.innerHTML = lista.map(u => {
+    const botClass = u.bot_estado==='corriendo' ? 'corriendo' : u.bot_estado==='pendiente' ? 'pendiente-bot' : 'detenido';
+    const botLabel = u.bot_estado==='corriendo' ? '▶ Corriendo' : u.bot_estado==='pendiente' ? '⏳ Pendiente' : '⏸ Detenido';
+    return `<tr>
+      <td><b>${esc(u.nombre)}</b></td>
+      <td style="font-size:12px">${u.iq_email ? esc(u.iq_email) : '<span style="color:var(--muted)">—</span>'}</td>
+      <td><span style="font-size:12px">${u.tipo_cuenta_iq || 'PRACTICE'}</span></td>
+      <td><span class="badge badge-${botClass}">${botLabel}</span></td>
+      <td>${u.verificado_iq ? '<span class="verif-ok">✅ Sí</span>' : '<span class="verif-no">⚠️ No</span>'}</td>
+      <td><span class="badge badge-${u.estado}">${u.estado}</span></td>
+      <td class="actions">
+        <button class="btn-bot-start" onclick="startBot(${u.id},'${esc(u.nombre)}')" ${u.bot_estado==='corriendo'?'disabled':''}>▶ Iniciar Bot</button>
+        <button class="btn-bot-stop" onclick="stopBot(${u.id},'${esc(u.nombre)}')" ${u.bot_estado==='detenido'?'disabled':''}>⏸ Detener</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function startBot(uid, nombre) {
+  if(!confirm(`¿Enviar comando de INICIO al bot de ${nombre}?\n\nSe enviará una notificación al administrador y el bot recibirá el comando en su próximo heartbeat.`)) return;
+  const btn = event.currentTarget;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Enviando...';
+  try {
+    const r = await api(`/admin/api/usuarios/${uid}/start-bot`, {method:'POST',body:JSON.stringify({})});
+    const d = await r.json();
+    if(r.ok) {
+      toast(`▶ ${d.mensaje}`);
+      loadBots(); loadStats();
+    } else {
+      toast(`❌ Error: ${d.detail||'desconocido'}`);
+      btn.disabled = false;
+      btn.innerHTML = '▶ Iniciar Bot';
+    }
+  } catch(e) {
+    toast('Error de conexión');
+    btn.disabled = false;
+    btn.innerHTML = '▶ Iniciar Bot';
+  }
+}
+
+async function stopBot(uid, nombre) {
+  if(!confirm(`¿Enviar comando de DETENCIÓN al bot de ${nombre}?`)) return;
+  const r = await api(`/admin/api/usuarios/${uid}/stop-bot`, {method:'POST',body:JSON.stringify({})});
+  const d = await r.json();
+  if(r.ok){ toast(`⏸ ${d.mensaje}`); loadBots(); loadStats(); }
+  else toast(`❌ Error: ${d.detail||'desconocido'}`);
+}
+
+async function loadReportes() {
+  const r = await api('/admin/api/reportes');
+  if(!r.ok) return;
+  const lista = await r.json();
+  const tbody = document.getElementById('tbody-reportes');
+  if(!lista.length){tbody.innerHTML='<tr><td colspan="8" class="empty">Sin reportes aún.</td></tr>';return;}
+  tbody.innerHTML = lista.map(rep => `
+    <tr>
+      <td><b>${esc(rep.nombre)}</b><br><small style="color:var(--muted)">${esc(rep.email)}</small></td>
+      <td>${MESES[(rep.mes||1)-1]} ${rep.anio}</td>
+      <td>${rep.saldo_inicial!=null?'$'+rep.saldo_inicial.toFixed(2):'—'}</td>
+      <td>${rep.saldo_final!=null?'$'+rep.saldo_final.toFixed(2):'—'}</td>
+      <td class="${rep.ganancia_neta>0?'green':rep.ganancia_neta<0?'red':''}">${rep.ganancia_neta!=null?(rep.ganancia_neta>=0?'+':'')+rep.ganancia_neta.toFixed(2):'—'}</td>
+      <td class="yellow">${rep.monto_cobro!=null&&rep.monto_cobro>0?'$'+rep.monto_cobro.toFixed(2):'—'}</td>
+      <td><span class="badge badge-${rep.estado_pago}">${rep.estado_pago}</span></td>
+      <td>${rep.estado_pago==='pendiente'&&rep.monto_cobro>0
+        ?`<button class="btn btn-success btn-sm" onclick="marcarPagado(${rep.id})">✅ Marcar pagado</button>`
+        :'—'}</td>
+    </tr>`).join('');
+}
+
+function loadAll() {
+  loadStats();
+  document.getElementById('reg-url').textContent = window.location.origin + '/registro';
+  setInterval(loadStats, 30000);
+}
+
+function openModalCrear() {
+  ['m-nombre','m-email','m-notas'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('m-dias').value='30';
+  document.getElementById('m-result').style.display='none';
+  document.getElementById('m-error').textContent='';
+  document.getElementById('btn-crear').style.display='';
+  document.getElementById('modal-crear').classList.add('open');
+}
+
+async function crearUsuario() {
+  const nombre=document.getElementById('m-nombre').value.trim();
+  const email=document.getElementById('m-email').value.trim();
+  const dias=parseInt(document.getElementById('m-dias').value)||30;
+  const notas=document.getElementById('m-notas').value.trim();
+  document.getElementById('m-error').textContent='';
+  if(!nombre||!email){document.getElementById('m-error').textContent='Nombre y email son requeridos.';return;}
+  const r=await api('/admin/api/usuarios',{method:'POST',body:JSON.stringify({nombre,email,dias_licencia:dias,notas})});
+  const d=await r.json();
+  if(!r.ok){document.getElementById('m-error').textContent=d.detail||'Error.';return;}
+  document.getElementById('m-key').textContent=d.license_key;
+  document.getElementById('m-exp').textContent=d.expiracion;
+  document.getElementById('m-result').style.display='block';
+  document.getElementById('btn-crear').style.display='none';
+  loadUsuarios(); loadStats();
+  toast('Usuario creado correctamente');
+}
+
+function openModalActivar(uid, nombre) {
+  currentUid=uid;
+  document.getElementById('act-nombre').textContent=nombre;
+  document.getElementById('act-dias').value='30';
+  document.getElementById('act-error').textContent='';
+  document.getElementById('modal-activar').classList.add('open');
+}
+
+async function activarLicencia() {
+  const dias=parseInt(document.getElementById('act-dias').value)||30;
+  document.getElementById('act-error').textContent='';
+  const r=await api(`/admin/api/usuarios/${currentUid}/activar`,{method:'POST',body:JSON.stringify({dias})});
+  const d=await r.json();
+  if(!r.ok){document.getElementById('act-error').textContent=d.detail||'Error.';return;}
+  closeModal('modal-activar');
+  loadUsuarios(); loadStats();
+  toast(`Licencia activada hasta ${d.nueva_expiracion}`);
+}
+
+async function resetHwid(uid) {
+  if(!confirm('¿Resetear el HWID? El próximo dispositivo que se conecte quedará vinculado.')) return;
+  const r=await api(`/admin/api/usuarios/${uid}/hwid`,{method:'DELETE'});
+  if(r.ok){toast('HWID reseteado');loadUsuarios();}
+}
+
+async function marcarVerificado(uid, nombre) {
+  if(!confirm(`¿Marcar manualmente como verificada la cuenta IQ Option de ${nombre}?\n\nUsá esto si la verificación automática falló pero las credenciales son correctas.`)) return;
+  const r=await api(`/admin/api/usuarios/${uid}/marcar-verificado`,{method:'POST',body:JSON.stringify({})});
+  const d=await r.json();
+  if(r.ok){toast(`✅ ${d.mensaje}`);loadUsuarios();}
+  else toast(`❌ Error: ${d.detail||'desconocido'}`);
+}
+
+async function marcarPagado(rid) {
+  if(!confirm('¿Confirmar el pago y renovar la licencia por 30 días?')) return;
+  const r=await api(`/admin/api/reportes/${rid}/pagado`,{method:'POST',body:JSON.stringify({})});
+  const d=await r.json();
+  if(r.ok){toast(`Pago confirmado. Licencia hasta ${d.nueva_expiracion}`);loadReportes();loadStats();loadUsuarios();}
+  else toast('Error: '+(d.detail||'desconocido'));
+}
+
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function copyKey(el){copyText(el.textContent);}
+function copyText(text){navigator.clipboard.writeText(text.trim()).then(()=>toast('Copiado al portapapeles ✓'));}
+
+function toast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3500);
+}
+
+function esc(s) {
+  if(!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  if(token) {
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      if(payload.exp && payload.exp < Date.now()/1000) { logout(); return; }
+      document.getElementById('login-screen').style.display='none';
+      document.getElementById('app').style.display='flex';
+      document.getElementById('admin-user').textContent = `👤 ${payload.sub}`;
+      loadAll();
+      loadUsuarios();
+    } catch(e) { logout(); }
+  }
+});
+</script>
+</body>
+</html>

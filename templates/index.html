@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crypto-Pro v{{ app_version }} — Dashboard</title>
+<style>
+  :root {
+    --bg:#0d1117; --surface:#161b22; --surface2:#21262d; --surface3:#2d333b;
+    --border:#30363d; --text:#c9d1d9; --muted:#8b949e;
+    --green:#3fb950; --red:#f85149; --blue:#58a6ff;
+    --yellow:#d29922; --purple:#bc8cff; --orange:#ffa657;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;overflow-x:hidden}
+
+  /* ── HEADER ── */
+  header{background:var(--surface);border-bottom:1px solid var(--border);padding:11px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+  header h1{font-size:17px;font-weight:700;color:var(--blue);letter-spacing:.4px}
+  header .version{font-size:11px;color:var(--muted);margin-left:8px}
+  .header-right{display:flex;align-items:center;gap:12px}
+  .btn-cfg{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;transition:background .15s}
+  .btn-cfg:hover{background:var(--surface3)}
+  .btn-cfg-main{background:var(--surface2);border:1px solid var(--blue);color:var(--blue);padding:8px 18px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:700;transition:all .15s}
+  .btn-cfg-main:hover{background:rgba(88,166,255,.15)}
+  .status-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600;border:1px solid}
+  .status-pill.on{border-color:var(--green);color:var(--green);background:rgba(63,185,80,.12)}
+  .status-pill.off{border-color:var(--red);color:var(--red);background:rgba(248,81,73,.10)}
+  .dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+  .dot.pulse{animation:pulse 1.5s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+  /* ── MAIN ── */
+  main{padding:14px 20px;display:grid;gap:14px}
+  .controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .btn{padding:8px 20px;border-radius:6px;border:none;cursor:pointer;font-size:13px;font-weight:700;transition:opacity .15s}
+  .btn:hover{opacity:.85}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn-start{background:var(--green);color:#000}
+  .btn-stop{background:var(--red);color:#fff}
+  .badge{padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700}
+  .badge-practice{background:rgba(88,166,255,.2);color:var(--blue)}
+  .badge-real{background:rgba(248,81,73,.2);color:var(--red)}
+  .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:11px}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px 15px}
+  .stat-card .label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+  .stat-card .value{font-size:21px;font-weight:700;margin-top:4px}
+  .stat-card .sub{font-size:11px;color:var(--muted);margin-top:2px}
+  .green{color:var(--green)} .red{color:var(--red)} .blue{color:var(--blue)} .yellow{color:var(--yellow)}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:700px){.two-col{grid-template-columns:1fr}}
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+  .panel-header{padding:9px 15px;background:var(--surface2);border-bottom:1px solid var(--border);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);display:flex;align-items:center;justify-content:space-between}
+  .panel-body{padding:11px 15px;max-height:250px;overflow-y:auto}
+
+  /* ── Trade counter badge ── */
+  .trade-badge{display:inline-flex;align-items:center;justify-content:center;background:var(--blue);color:#000;font-size:11px;font-weight:800;min-width:22px;height:22px;border-radius:11px;padding:0 6px;margin-left:6px;transition:transform .2s,background .2s}
+  .trade-badge.bump{animation:bump .35s ease}
+  @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.6)}100%{transform:scale(1)}}
+  .trade-badge.win{background:var(--green)}
+  .trade-badge.loss{background:var(--red)}
+
+  /* ── Trade row flash ── */
+  @keyframes flashRow{0%{background:rgba(88,166,255,.18)}100%{background:transparent}}
+  @keyframes flashWin{0%{background:rgba(63,185,80,.22)}100%{background:transparent}}
+  @keyframes flashLoss{0%{background:rgba(248,81,73,.22)}100%{background:transparent}}
+  .new-row{animation:flashRow 1s ease}
+  .new-win{animation:flashWin 1s ease}
+  .new-loss{animation:flashLoss 1s ease}
+
+  /* ── Trade table professional ── */
+  .trade-table{width:100%;border-collapse:collapse;font-size:12px}
+  .trade-table thead tr{border-bottom:1px solid var(--border)}
+  .trade-table th{padding:9px 12px;color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;white-space:nowrap}
+  .trade-table td{padding:9px 12px;border-bottom:1px solid rgba(48,54,61,.4);vertical-align:middle;white-space:nowrap}
+  .trade-table tbody tr:last-child td{border-bottom:none}
+  .trade-table tbody tr:hover td{background:rgba(255,255,255,.025)}
+  .trade-table tbody tr.pend-row td{opacity:.85}
+
+  /* ── Direction badge ── */
+  .dir-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:.3px}
+  .dir-badge.call{background:rgba(63,185,80,.15);color:var(--green);border:1px solid rgba(63,185,80,.35)}
+  .dir-badge.put{background:rgba(248,81,73,.15);color:var(--red);border:1px solid rgba(248,81,73,.35)}
+
+  /* ── Result badge ── */
+  .res-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:.3px}
+  .res-badge.win{background:rgba(63,185,80,.15);color:var(--green);border:1px solid rgba(63,185,80,.35)}
+  .res-badge.loss{background:rgba(248,81,73,.15);color:var(--red);border:1px solid rgba(248,81,73,.35)}
+  .res-badge.pend{background:rgba(210,153,34,.12);color:var(--yellow);border:1px solid rgba(210,153,34,.35)}
+
+  /* ── Confidence mini bar ── */
+  .conf-wrap{display:flex;flex-direction:column;gap:3px;min-width:60px}
+  .conf-val{font-size:12px;font-weight:700;color:var(--text)}
+  .conf-bar-bg{height:3px;background:var(--surface3);border-radius:2px;overflow:hidden}
+  .conf-bar-fill{height:100%;border-radius:2px;transition:width .4s ease}
+
+  /* ── Par cell ── */
+  .par-cell{font-weight:700;font-size:12px;color:var(--text);letter-spacing:.2px}
+  .par-cell small{display:block;font-size:10px;color:var(--muted);font-weight:400;margin-top:1px}
+
+  /* ── Pending trade ── */
+  .pend-spinner{display:inline-block;width:9px;height:9px;border:2px solid var(--yellow);border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ── Live timer bar ── */
+  .trade-timer-bar{height:4px;background:var(--surface3);overflow:hidden;display:none}
+  .trade-timer-bar.active{display:block}
+  .trade-timer-fill{height:100%;background:linear-gradient(90deg,var(--yellow),var(--orange));transition:width 1s linear;box-shadow:0 0 8px rgba(210,153,34,.5)}
+
+  /* ── Timer countdown pill ── */
+  .timer-pill{display:inline-flex;align-items:center;gap:5px;background:rgba(210,153,34,.12);border:1px solid rgba(210,153,34,.3);border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700;color:var(--yellow)}
+
+  /* ── Historial panel header accent ── */
+  .panel-header-trades{padding:10px 15px;background:var(--surface2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:relative;overflow:hidden}
+  .panel-header-trades::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--blue),var(--purple))}
+  .signal-banner{background:linear-gradient(135deg,rgba(63,185,80,.15),rgba(88,166,255,.10));border:1px solid var(--green);border-radius:10px;padding:13px 18px;display:flex;align-items:center;justify-content:space-between;animation:glow 2s ease-in-out infinite}
+  @keyframes glow{0%,100%{box-shadow:0 0 6px rgba(63,185,80,.3)}50%{box-shadow:0 0 18px rgba(63,185,80,.6)}}
+  .signal-dir{font-size:26px;font-weight:900}
+  .call{color:var(--green)} .put{color:var(--red)}
+  .log-line{padding:3px 0;border-bottom:1px solid var(--border);font-size:12px;font-family:monospace;display:flex;gap:8px}
+  .log-ts{color:var(--muted);flex-shrink:0}
+  .log-INFO{color:var(--text)} .log-WIN{color:var(--green);font-weight:700} .log-LOSS{color:var(--red);font-weight:700} .log-ERROR{color:var(--orange)}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{text-align:left;padding:6px 8px;color:var(--muted);font-size:11px;text-transform:uppercase;border-bottom:1px solid var(--border)}
+  td{padding:6px 8px;border-bottom:1px solid rgba(48,54,61,.5)}
+  .win-row td:last-child{color:var(--green);font-weight:700}
+  .loss-row td:last-child{color:var(--red);font-weight:700}
+  .mtf-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(48,54,61,.5);font-size:12px}
+  .mtf-par{font-weight:700;width:100px}
+  .mtf-tf{display:flex;align-items:center;gap:4px}
+  .arrow{font-size:14px}
+  .up{color:var(--green)} .down{color:var(--red)} .neutral{color:var(--muted)}
+  .aligned{background:rgba(63,185,80,.15);color:var(--green);border:1px solid var(--green);border-radius:4px;padding:1px 6px;font-size:10px;font-weight:700}
+  .not-aligned{color:var(--muted);font-size:10px}
+  .cb-warning{background:rgba(248,81,73,.12);border:1px solid var(--red);border-radius:8px;padding:9px 15px;color:var(--red);font-weight:700;display:none}
+  .cb-warning.active{display:block}
+  .no-data{color:var(--muted);font-size:12px;padding:6px 0}
+
+  /* ── PANEL ADMIN CLIENTE (slide-in) ── */
+  .btn-admin{background:var(--surface2);border:1px solid rgba(88,166,255,.5);color:var(--blue);padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;transition:all .15s}
+  .btn-admin:hover{background:rgba(88,166,255,.15);border-color:var(--blue)}
+  .pc-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:300;display:none;opacity:0;transition:opacity .22s}
+  .pc-overlay.open{display:block}
+  .pc-overlay.visible{opacity:1}
+  .pc-panel{position:fixed;top:0;right:0;height:100%;width:440px;max-width:96vw;background:var(--surface);border-left:1px solid var(--border);z-index:301;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s cubic-bezier(.4,0,.2,1)}
+  .pc-panel.open{transform:translateX(0)}
+  .pc-top{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);background:var(--surface2)}
+  .pc-top h2{font-size:15px;font-weight:700;color:var(--blue)}
+  .pc-body{flex:1;overflow-y:auto;padding:18px}
+  .pc-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .pc-stat{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;text-align:center}
+  .pc-stat .psl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:5px}
+  .pc-stat .psv{font-size:20px;font-weight:800}
+  .pc-info-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid rgba(48,54,61,.5);font-size:13px}
+  .pc-info-row:last-child{border-bottom:none}
+  .pc-info-row .lbl{color:var(--muted)}
+  .pc-info-row .val{font-weight:600}
+  .pc-section-title{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin:16px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--border)}
+  .pc-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+  .pc-badge-activa{background:rgba(63,185,80,.15);color:var(--green);border:1px solid rgba(63,185,80,.35)}
+  .pc-badge-bloqueada{background:rgba(248,81,73,.13);color:var(--red);border:1px solid rgba(248,81,73,.35)}
+  .pc-badge-expirada{background:rgba(139,148,158,.1);color:var(--muted);border:1px solid rgba(139,148,158,.25)}
+  .pc-badge-corriendo{background:rgba(88,166,255,.13);color:var(--blue);border:1px solid rgba(88,166,255,.35)}
+  .pc-badge-detenido{background:rgba(139,148,158,.1);color:var(--muted);border:1px solid rgba(139,148,158,.25)}
+  .pc-alert{border-radius:8px;padding:11px 14px;margin-bottom:14px;font-size:13px}
+  .pc-alert-block{background:rgba(248,81,73,.08);border:1px solid rgba(248,81,73,.35)}
+  .pc-alert-ok{background:rgba(63,185,80,.07);border:1px solid rgba(63,185,80,.3)}
+  .pc-key-box{background:var(--surface3);border:1px solid var(--border);border-radius:5px;padding:5px 10px;font-family:monospace;font-size:11px;color:var(--blue);cursor:pointer;word-break:break-all}
+  .pc-key-box:hover{border-color:var(--green)}
+  .pc-btn-link{display:block;width:100%;background:var(--blue);color:#000;font-weight:700;border:none;border-radius:6px;padding:10px;cursor:pointer;font-size:13px;text-align:center;text-decoration:none;transition:opacity .15s;margin-bottom:8px}
+  .pc-btn-link:hover{opacity:.85}
+  .pc-btn-link-muted{display:block;width:100%;background:var(--surface2);color:var(--text);font-weight:600;border:1px solid var(--border);border-radius:6px;padding:9px;cursor:pointer;font-size:13px;text-align:center;text-decoration:none;transition:background .15s;margin-bottom:8px}
+  .pc-btn-link-muted:hover{background:var(--surface3)}
+  .pc-loading{text-align:center;padding:40px 20px;color:var(--muted)}
+  .pc-spin{display:inline-block;width:20px;height:20px;border:3px solid rgba(88,166,255,.2);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite;margin-bottom:10px}
+  .pc-error{background:rgba(248,81,73,.08);border:1px solid rgba(248,81,73,.3);border-radius:8px;padding:14px;color:var(--red);font-size:13px;text-align:center}
+  .pc-no-key{text-align:center;padding:30px 20px}
+  .pc-code-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(48,54,61,.4);font-size:12px}
+  .pc-code-row:last-child{border-bottom:none}
+
+  /* ── CONFIG PANEL (slide-in) ── */
+  .cfg-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;display:none;opacity:0;transition:opacity .22s}
+  .cfg-overlay.open{display:block}
+  .cfg-overlay.visible{opacity:1}
+  .cfg-panel{position:fixed;top:0;right:0;height:100%;width:420px;max-width:95vw;background:var(--surface);border-left:1px solid var(--border);z-index:201;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s cubic-bezier(.4,0,.2,1)}
+  .cfg-panel.open{transform:translateX(0)}
+  .cfg-top{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);background:var(--surface2)}
+  .cfg-top h2{font-size:15px;font-weight:700}
+  .cfg-close{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;line-height:1;padding:2px 6px;border-radius:4px}
+  .cfg-close:hover{background:var(--surface3);color:var(--text)}
+
+  /* Tabs */
+  .cfg-tabs{display:flex;border-bottom:1px solid var(--border);background:var(--surface)}
+  .cfg-tab{flex:1;padding:9px 4px;font-size:12px;font-weight:600;text-align:center;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;transition:color .15s,border-color .15s}
+  .cfg-tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+  .cfg-tab:hover:not(.active){color:var(--text)}
+
+  .cfg-body{flex:1;overflow-y:auto;padding:16px 18px}
+  .cfg-section{display:none}
+  .cfg-section.active{display:block}
+
+  .cfg-field{margin-bottom:14px}
+  .cfg-label{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px;display:flex;align-items:center;justify-content:space-between}
+  .cfg-label span{font-size:11px;color:var(--muted);font-weight:400}
+  .cfg-input{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:7px 10px;font-size:13px;outline:none;transition:border-color .15s}
+  .cfg-input:focus{border-color:var(--blue)}
+  .cfg-select{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:7px 10px;font-size:13px;outline:none;cursor:pointer}
+  .cfg-select:focus{border-color:var(--blue)}
+  .cfg-toggle{display:flex;align-items:center;gap:10px;cursor:pointer}
+  .toggle-track{width:38px;height:20px;border-radius:10px;background:var(--surface3);border:1px solid var(--border);position:relative;transition:background .2s;flex-shrink:0}
+  .toggle-track.on{background:var(--green)}
+  .toggle-thumb{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .2s}
+  .toggle-track.on .toggle-thumb{left:20px}
+  .cfg-toggle-label{font-size:13px}
+
+  .cfg-group-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin:16px 0 10px;padding-bottom:5px;border-bottom:1px solid var(--border)}
+
+  .cfg-footer{padding:14px 18px;border-top:1px solid var(--border);display:flex;gap:10px;background:var(--surface2)}
+  .btn-save{flex:1;background:var(--blue);color:#000;font-weight:700;border:none;border-radius:6px;padding:9px;cursor:pointer;font-size:13px;transition:opacity .15s}
+  .btn-save:hover{opacity:.85}
+  .btn-cancel{background:var(--surface3);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:9px 16px;cursor:pointer;font-size:13px}
+  .btn-cancel:hover{background:var(--surface2)}
+  .save-status{font-size:12px;margin-top:6px;text-align:center;min-height:16px;color:var(--green)}
+
+  /* ── MODAL LICENCIA ── */
+  .lic-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:500;display:none;align-items:center;justify-content:center;opacity:0;transition:opacity .22s}
+  .lic-overlay.open{display:flex}
+  .lic-overlay.visible{opacity:1}
+  .lic-modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:0;width:460px;max-width:95vw;box-shadow:0 20px 60px rgba(0,0,0,.6);overflow:hidden;transform:translateY(16px);transition:transform .25s}
+  .lic-overlay.visible .lic-modal{transform:translateY(0)}
+  .lic-modal-header{background:var(--surface2);padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+  .lic-modal-header h2{font-size:15px;font-weight:700;color:var(--text);margin:0;display:flex;align-items:center;gap:8px}
+  .lic-modal-body{padding:22px 22px}
+  .lic-modal-footer{padding:14px 22px;border-top:1px solid var(--border);background:var(--surface2);display:flex;gap:10px;align-items:center}
+  .lic-input{width:100%;background:var(--surface3);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:10px 13px;font-size:13px;font-family:monospace;outline:none;transition:border-color .15s;letter-spacing:.3px}
+  .lic-input:focus{border-color:var(--blue)}
+  .lic-input.valid{border-color:var(--green)}
+  .btn-lic-activar{background:var(--green);color:#000;font-weight:700;border:none;border-radius:7px;padding:10px 22px;cursor:pointer;font-size:13px;transition:opacity .15s;flex-shrink:0}
+  .btn-lic-activar:hover{opacity:.85}
+  .btn-lic-activar:disabled{opacity:.4;cursor:not-allowed}
+  .btn-lic-cancel{background:var(--surface3);color:var(--muted);border:1px solid var(--border);border-radius:7px;padding:10px 16px;cursor:pointer;font-size:13px}
+  .btn-lic-cancel:hover{color:var(--text)}
+  .lic-status{font-size:12px;min-height:18px;margin-top:8px;font-weight:600}
+  .lic-success{color:var(--green)}
+  .lic-error-text{color:var(--red)}
+  .lic-key-format{font-size:11px;color:var(--muted);margin-top:6px}
+</style>
+</head>
+<body>
+
+<!-- MODAL: ACTIVAR LICENCIA -->
+<div class="lic-overlay" id="lic-overlay" onclick="if(event.target===this)cerrarModalLicencia()">
+  <div class="lic-modal">
+    <div class="lic-modal-header">
+      <h2>🔑 Activar Licencia</h2>
+      <button class="cfg-close" onclick="cerrarModalLicencia()">×</button>
+    </div>
+    <div class="lic-modal-body">
+      <p style="color:var(--muted);font-size:13px;margin-bottom:16px;line-height:1.6">
+        Para iniciar el bot necesitás una <b style="color:var(--text)">License Key</b> válida.<br>
+        La recibirás por email al registrarte, o podés obtenerla en el panel de clientes.
+      </p>
+      <label style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:6px">Tu License Key</label>
+      <input type="text" class="lic-input" id="lic-key-input"
+             placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+             autocomplete="off" spellcheck="false"
+             oninput="onLicKeyInput(this)">
+      <div class="lic-key-format">Formato: UUID de 36 caracteres (ej: a1b2c3d4-e5f6-7890-abcd-ef1234567890)</div>
+      <div class="lic-status" id="lic-modal-status"></div>
+    </div>
+    <div class="lic-modal-footer">
+      <button class="btn-lic-cancel" onclick="cerrarModalLicencia()">Cancelar</button>
+      <div style="flex:1"></div>
+      <a href="/registro" target="_blank" style="font-size:12px;color:var(--blue);margin-right:10px">¿No tenés key? Registrate →</a>
+      <button class="btn-lic-activar" id="btn-lic-activar" onclick="activarLicenciaModal()">Activar →</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div style="display:flex;align-items:center;gap:8px">
+    <h1>📈 IQ Option IA Bot</h1>
+    <span class="version">v{{ app_version }}</span>
+  </div>
+  <div class="header-right">
+    <button class="btn-admin" onclick="openPanelCliente()">👤 Panel Cliente</button>
+    <button class="btn-cfg" onclick="openCfg()">⚙️ Configuración</button>
+    <div id="conn-pill" class="status-pill off"><span class="dot" id="conn-dot"></span><span id="conn-text">Desconectado</span></div>
+  </div>
+</header>
+
+<main>
+  <div class="controls">
+    <button class="btn btn-start" id="btn-start" onclick="startBot()">▶ Iniciar Bot</button>
+    <button class="btn btn-stop"  id="btn-stop"  onclick="stopBot()" disabled>⏸ Detener</button>
+    <button class="btn-cfg-main" onclick="openCfg()">⚙️ Configuración</button>
+    <span class="badge badge-practice" id="account-badge">PRACTICE</span>
+    <span style="color:var(--muted);font-size:12px" id="account-name"></span>
+    <span style="color:var(--muted);font-size:12px">Uptime: <b id="uptime">—</b></span>
+    <span id="op-en-curso" style="display:none;color:var(--yellow);font-size:12px;font-weight:700;align-items:center;gap:5px">
+      <span class="pend-spinner"></span> Operando...
+    </span>
+    <span id="ia-analisis-pill" style="display:none;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;border:1px solid var(--purple);color:var(--purple);background:rgba(188,140,255,.10)">
+      <span class="dot pulse" style="background:var(--purple)"></span> IA Analizando
+    </span>
+  </div>
+  <div id="lic-error-msg" style="display:none;background:rgba(248,81,73,.13);border:1px solid var(--red);color:var(--red);border-radius:6px;padding:8px 14px;font-size:13px;font-weight:600;margin-top:6px">
+    ⚠️ Licencia requerida — Configure su clave de licencia válida antes de iniciar el bot.
+  </div>
+
+  <div class="cb-warning" id="cb-warn">⛔ Circuit Breaker Activado — Operaciones suspendidas por protección de capital</div>
+
+  <div id="signal-container" style="display:none">
+    <div class="signal-banner">
+      <div>
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px">Señal Activa</div>
+        <div style="font-size:17px;font-weight:700;margin-top:4px" id="signal-par">—</div>
+        <div style="font-size:12px;color:var(--muted)" id="signal-ts">—</div>
+      </div>
+      <div class="signal-dir" id="signal-dir">—</div>
+      <div style="text-align:right">
+        <div style="font-size:11px;color:var(--muted)">Confianza</div>
+        <div style="font-size:24px;font-weight:900;color:var(--blue)" id="signal-conf">—%</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="label">Balance</div>
+      <div class="value blue" id="stat-balance">$0.00</div>
+      <div class="sub">Cuenta activa</div>
+    </div>
+    <div class="stat-card" id="card-total">
+      <div class="label" style="display:flex;align-items:center;gap:6px">
+        Total Trades
+        <span class="trade-badge" id="trade-badge">0</span>
+      </div>
+      <div class="value" id="stat-total">0</div>
+      <div class="sub" id="stat-wr">Win Rate: —</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Ganados</div>
+      <div class="value green" id="stat-wins">0</div>
+      <div class="sub">Operaciones ganadoras</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Perdidos</div>
+      <div class="value red" id="stat-losses">0</div>
+      <div class="sub">Operaciones perdedoras</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">PnL Sesión</div>
+      <div class="value" id="stat-pnl">$0.00</div>
+      <div class="sub">Ganancia / Pérdida</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="panel">
+      <div class="panel-header"><span>📋 Log de Eventos</span><span id="log-count" style="color:var(--blue)">0</span></div>
+      <div class="panel-body" id="log-container"><div class="no-data">Esperando eventos...</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header-trades">
+        <div style="display:flex;align-items:center;gap:10px;padding-left:8px">
+          <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text)">Historial de Trades</span>
+          <span class="trade-badge" id="trades-count-badge" style="background:var(--surface3);color:var(--muted)">0</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span id="pend-indicator" style="display:none;align-items:center"><span class="timer-pill"><span class="pend-spinner" style="margin-right:3px"></span>⏱ <span id="trade-countdown" style="font-variant-numeric:tabular-nums;margin-left:2px">5:00</span></span></span>
+        </div>
+      </div>
+      <div class="trade-timer-bar" id="trade-timer-bar"><div class="trade-timer-fill" id="trade-timer-fill" style="width:100%"></div></div>
+      <div class="panel-body" style="padding:0;max-height:280px">
+        <table class="trade-table">
+          <thead><tr><th>Hora</th><th>Par</th><th>Dirección</th><th>Monto</th><th>Confianza</th><th>Resultado</th></tr></thead>
+          <tbody id="trades-body"><tr><td colspan="6" class="no-data" style="padding:18px 12px;color:var(--muted);font-size:12px">Sin operaciones aún</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span>📡 Pares Habilitados del Broker</span><span id="pares-count" style="color:var(--blue)">0</span></div>
+    <div class="panel-body" id="pares-panel-body" style="max-height:90px;overflow-y:auto">
+      <span class="no-data">Sin pares cargados — inicia el bot para cargar desde el broker</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span>🔀 Multi-Timeframe (30m / 15m / 5m / 1m)</span></div>
+    <div class="panel-body" id="mtf-container"><div class="no-data">Sin datos MTF aún...</div></div>
+  </div>
+</main>
+
+<!-- ══ PANEL ADMIN CLIENTE ══ -->
+<div class="pc-overlay" id="pc-overlay" onclick="closePanelCliente()"></div>
+<div class="pc-panel" id="pc-panel">
+  <div class="pc-top">
+    <h2>👤 Panel Admin Cliente</h2>
+    <button class="cfg-close" onclick="closePanelCliente()">✕</button>
+  </div>
+  <div class="pc-body" id="pc-body">
+    <div class="pc-loading">
+      <div class="pc-spin"></div>
+      <div>Cargando datos...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CONFIG PANEL ══ -->
+<div class="cfg-overlay" id="cfg-overlay" onclick="closeCfg()"></div>
+
+<div class="cfg-panel" id="cfg-panel">
+  <div class="cfg-top">
+    <h2>⚙️ Configuración</h2>
+    <button class="cfg-close" onclick="closeCfg()">✕</button>
+  </div>
+
+  <div class="cfg-tabs">
+    <div class="cfg-tab active" onclick="showTab('cuenta')">Cuenta</div>
+    <div class="cfg-tab" onclick="showTab('riesgo')">Riesgo</div>
+    <div class="cfg-tab" onclick="showTab('ia')">IA</div>
+    <div class="cfg-tab" onclick="showTab('pares')">Pares</div>
+    <div class="cfg-tab" onclick="showTab('senales')">Señales</div>
+  </div>
+
+  <div class="cfg-body">
+
+    <!-- TAB: CUENTA -->
+    <div class="cfg-section active" id="tab-cuenta">
+      <div class="cfg-group-title">Cuenta IQ Option</div>
+
+      <div class="cfg-field">
+        <div class="cfg-label">Tipo de Cuenta <span>PRACTICE / REAL</span></div>
+        <select class="cfg-select" id="cfg-TIPO_CUENTA">
+          <option value="PRACTICE">PRACTICE (Demo)</option>
+          <option value="REAL">REAL (Dinero real)</option>
+        </select>
+      </div>
+
+      <div class="cfg-field">
+        <div class="cfg-label">Monto por Operación <span>USD</span></div>
+        <input type="number" class="cfg-input" id="cfg-IMPORTE_OPERACION_BASE" min="1" max="10000" step="0.5">
+      </div>
+
+      <div class="cfg-group-title">Datos Históricos</div>
+
+      <div class="cfg-field">
+        <div class="cfg-label">Días históricos a cargar <span>días</span></div>
+        <input type="number" class="cfg-input" id="cfg-DIAS_HISTORICOS" min="1" max="90" step="1">
+      </div>
+    </div>
+
+    <!-- TAB: RIESGO -->
+    <div class="cfg-section" id="tab-riesgo">
+      <div class="cfg-group-title">Gestión de Riesgo</div>
+
+      <div class="cfg-field">
+        <div class="cfg-label">Max Drawdown Diario <span>%</span></div>
+        <input type="number" class="cfg-input" id="cfg-MAX_DRAWDOWN_DIARIO" min="1" max="100" step="0.5">
+      </div>
+
+      <div class="cfg-field">
+        <div class="cfg-label">Max Fallos Consecutivos <span>operaciones</span></div>
+        <input type="number" class="cfg-input" id="cfg-MAX_FALLOS_CONSECUTIVOS" min="1" max="20" step="1">
+      </div>
+
+      <div class="cfg-field">
+        <div class="cfg-label">Cooldown tras mala racha <span>minutos</span></div>
+        <input type="number" class="cfg-input" id="cfg-COOLDOWN_MALAS_RACHAS_MINUTOS" min="1" max="120" step="1">
+      </div>
+
+      <div class="cfg-field">
+        <div class="cfg-label">Intentos de resultado por operación <span>× cada 5s</span></div>
+        <input type="number" class="cfg-input" id="cfg-RESULTADO_POLL_INTENTOS" min="3" max="30" step="1">
+      </div>
+
+      <div class="cfg-group-title">Circuit Breaker</div>
+
+      <div class="cfg-field">
+        <label class="cfg-toggle" onclick="toggleBool('CIRCUIT_BREAKER_ACTIVADO')">
+          <div class="toggle-track" id="tog-CIRCUIT_BREAKER_ACTIVADO"><div class="toggle-thumb"></div></div>
+          <span class="cfg-toggle-label">Activar Circuit Breaker manual</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- TAB: IA -->
+    <div class="cfg-section" id="tab-ia">
+      <div class="cfg-group-title">Motor de Inteligencia Artificial</div>
+
+      <div class="cfg-field">
+        <label class="cfg-toggle" onclick="toggleBool('USAR_IA_ENGINE')">
+          <div class="toggle-track" id="tog-USAR_IA_ENGINE"><div class="toggle-thumb"></div></div>
+          <span class="cfg-toggle-label">Usar IA Engine</span>
+        </label>
+      </div>
+
+      <div class="cfg-field">
+        <div class="cfg-label">Umbral mínimo IA (dirección) <span>%</span></div>
+        <input type="number" class="cfg-input" id="cfg-UMBRAL_IA_DIRECCION" min="50" max="99" step="0.5">
+      </div>
+
+      <div class="cfg-field">
+        <div class="cfg-label">Peso señal técnica <span>0.0–1.0</span></div>
+        <input type="number" class="cfg-input" id="cfg-PESO_TECNICO" min="0" max="1" step="0.05">
+      </div>
+
+      <div class="cfg-field">
+        <div class="cfg-label">Peso red neuronal <span>0.0–1.0</span></div>
+        <input type="number" class="cfg-input" id="cfg-PESO_NEURONAL" min="0" max="1" step="0.05">
+      </div>
+
+      <div class="cfg-group-title">Reentrenamiento</div>
+
+      <div class="cfg-field">
+        <div class="cfg-label">Reentrenar cada <span>minutos</span></div>
+        <input type="number" class="cfg-input" id="cfg-AI_RETRAIN_EVERY_MINUTES" min="1" max="120" step="1">
+      </div>
+
+      <div class="cfg-field">
+        <div class="cfg-label">Muestras mínimas para entrenar</div>
+        <input type="number" class="cfg-input" id="cfg-AI_MIN_SAMPLES_TO_TRAIN" min="10" max="500" step="5">
+      </div>
+
+      <div class="cfg-group-title">Red Neuronal</div>
+
+      <div class="cfg-field">
+        <div class="cfg-label">Dropout <span>0.0–0.9</span></div>
+        <input type="number" class="cfg-input" id="cfg-DROPOUT_NEURONAL" min="0" max="0.9" step="0.05">
+      </div>
+
+      <div class="cfg-field">
+        <div class="cfg-label">Tasa de aprendizaje</div>
+        <input type="number" class="cfg-input" id="cfg-TASA_APRENDIZAJE_NEURONAL" min="0.00001" max="0.1" step="0.0001">
+      </div>
+    </div>
+
+    <!-- TAB: PARES -->
+    <div class="cfg-section" id="tab-pares">
+      <div class="cfg-group-title">Mercados a operar</div>
+
+      <div class="cfg-field">
+        <label class="cfg-toggle" onclick="toggleBool('USAR_PARES_OTC')">
+          <div class="toggle-track" id="tog-USAR_PARES_OTC"><div class="toggle-thumb"></div></div>
+          <span class="cfg-toggle-label">Pares OTC (EURUSD-OTC, GBPUSD-OTC…)</span>
+        </label>
+      </div>
+
+      <div class="cfg-field" style="margin-top:12px">
+        <label class="cfg-toggle" onclick="toggleBool('USAR_PARES_FOREX')">
+          <div class="toggle-track" id="tog-USAR_PARES_FOREX"><div class="toggle-thumb"></div></div>
+          <span class="cfg-toggle-label">Pares Forex (EURUSD, GBPUSD…)</span>
+        </label>
+      </div>
+
+      <div class="cfg-group-title">Alineación Multi-Timeframe</div>
+
+      <div class="cfg-field">
+        <label class="cfg-toggle" onclick="toggleBool('EXIGIR_ALINEACION_3TF')">
+          <div class="toggle-track" id="tog-EXIGIR_ALINEACION_3TF"><div class="toggle-thumb"></div></div>
+          <span class="cfg-toggle-label">Exigir alineación 1m + 5m + 15m + 30m</span>
+        </label>
+      </div>
+
+      <div class="cfg-field">
+        <div class="cfg-label">Umbral alineación 15m (EMA20 vs EMA50) <span>diff</span></div>
+        <input type="number" class="cfg-input" id="cfg-UMBRAL_ALINEACION_15M" min="-5" max="5" step="0.1">
+      </div>
+    </div>
+
+    <!-- TAB: SEÑALES -->
+    <div class="cfg-section" id="tab-senales">
+      <div class="cfg-group-title">Umbrales de Señal</div>
+
+      <div class="cfg-field">
+        <div class="cfg-label">Señal destacada (mínima) <span>%</span></div>
+        <input type="number" class="cfg-input" id="cfg-UMBRAL_SEÑAL_DESTACADA" min="50" max="99" step="0.5">
+      </div>
+
+      <div class="cfg-field">
+        <div class="cfg-label">Señal confirmada (alta confianza) <span>%</span></div>
+        <input type="number" class="cfg-input" id="cfg-UMBRAL_SEÑAL_CONFIRMADA" min="50" max="99.9" step="0.5">
+      </div>
+
+      <div class="cfg-group-title" style="margin-top:20px">
+        <span style="color:var(--muted);font-size:11px">💡 Una señal debe superar el umbral <b>destacada</b> para ejecutarse. Si supera <b>confirmada</b>, se considera de muy alta confianza.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="cfg-footer">
+    <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+      <div style="display:flex;gap:10px">
+        <button class="btn-save" onclick="saveConfig()">💾 Guardar Configuración</button>
+        <button class="btn-cancel" onclick="closeCfg()">Cancelar</button>
+      </div>
+      <div class="save-status" id="save-status"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let evtSource = null;
+let cfgOpen = false;
+let cfgValues = {};
+let _prevTotal = 0;
+let _prevTradeSig = '';
+let _timerRunning = false;
+let _timerInterval = null;
+let _timerStart = 0;
+const TRADE_DURATION_SEC = 300; // 5 minutos
+
+function bumpCounter(total, s){
+  const badge=$('trade-badge');
+  const stat=$('stat-total');
+  stat.textContent=total;
+  // Badge muestra el último resultado (WIN/LOSS/?) — no duplica el número
+  const trades=s.historial_trades||[];
+  const last=trades[trades.length-1];
+  badge.classList.remove('win','loss');
+  if(last?.resultado==='WIN'){
+    badge.textContent='✓';
+    badge.classList.add('win');
+  } else if(last?.resultado==='LOSS'){
+    badge.textContent='✗';
+    badge.classList.add('loss');
+  } else {
+    badge.textContent='⏳';
+  }
+  // Animación bump
+  badge.classList.remove('bump');
+  void badge.offsetWidth; // reflow
+  badge.classList.add('bump');
+}
+
+function fmtCountdown(sec){
+  const m=Math.floor(sec/60);
+  const s=Math.floor(sec%60);
+  return m+':'+(s<10?'0':'')+s;
+}
+
+function startTradeTimer(){
+  if(_timerRunning) return;
+  _timerRunning=true;
+  _timerStart=Date.now();
+  const fill=$('trade-timer-fill');
+  const cd=$('trade-countdown');
+  if(fill) fill.style.width='100%';
+  if(cd) cd.textContent='5:00';
+  _timerInterval=setInterval(()=>{
+    const elapsed=(Date.now()-_timerStart)/1000;
+    const remaining=Math.max(0, TRADE_DURATION_SEC-elapsed);
+    const pct=Math.max(0,100-(elapsed/TRADE_DURATION_SEC*100));
+    if(fill) fill.style.width=pct+'%';
+    if(cd) cd.textContent=fmtCountdown(remaining);
+    if(remaining<=0){
+      clearInterval(_timerInterval);
+      _timerRunning=false;
+      if(cd) cd.textContent='0:00';
+    }
+  },1000);
+}
+
+function stopTradeTimer(){
+  clearInterval(_timerInterval);
+  _timerRunning=false;
+  const fill=$('trade-timer-fill');
+  const cd=$('trade-countdown');
+  if(fill) fill.style.width='100%';
+  if(cd) cd.textContent='5:00';
+}
+
+/* ── Modal Licencia ── */
+function abrirModalLicencia() {
+  const ov=$('lic-overlay');
+  $('lic-modal-status').textContent='';
+  $('lic-modal-status').className='lic-status';
+  $('lic-key-input').value='';
+  $('lic-key-input').className='lic-input';
+  $('btn-lic-activar').disabled=false;
+  $('btn-lic-activar').textContent='Activar →';
+  ov.classList.add('open');
+  void ov.offsetWidth;
+  ov.classList.add('visible');
+  setTimeout(()=>$('lic-key-input').focus(),250);
+}
+function cerrarModalLicencia() {
+  const ov=$('lic-overlay');
+  ov.classList.remove('visible');
+  setTimeout(()=>ov.classList.remove('open'),230);
+}
+function onLicKeyInput(el) {
+  const v=el.value.trim();
+  const uuidRe=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  el.className='lic-input'+(uuidRe.test(v)?' valid':'');
+  $('lic-modal-status').textContent='';
+}
+function activarLicenciaModal() {
+  const key=$('lic-key-input').value.trim();
+  const st=$('lic-modal-status');
+  const btn=$('btn-lic-activar');
+  if(!key){st.className='lic-status lic-error-text';st.textContent='Ingresá tu license key.';return;}
+  btn.disabled=true;
+  btn.textContent='Activando...';
+  st.className='lic-status';
+  st.textContent='';
+  fetch('/api/activar-key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({license_key:key})})
+    .then(r=>r.json())
+    .then(d=>{
+      if(d.ok){
+        st.className='lic-status lic-success';
+        st.textContent='✅ Licencia activada. Iniciando bot...';
+        btn.textContent='✅ Activada';
+        setTimeout(()=>{
+          cerrarModalLicencia();
+          // Ocultar el banner de error si estaba visible
+          const errEl=$('lic-error-msg');
+          if(errEl) errEl.style.display='none';
+          // Intentar iniciar el bot automáticamente
+          startBotInternal();
+        },1200);
+      } else {
+        st.className='lic-status lic-error-text';
+        st.textContent='❌ '+(d.mensaje||d.error||'No se pudo activar la licencia.');
+        btn.disabled=false;
+        btn.textContent='Activar →';
+      }
+    })
+    .catch(e=>{
+      st.className='lic-status lic-error-text';
+      st.textContent='❌ Error de conexión con el bot.';
+      btn.disabled=false;
+      btn.textContent='Activar →';
+    });
+}
+
+/* ── Bot controls ── */
+function startBotInternal() {
+  const btn=$('btn-start');
+  const errEl=$('lic-error-msg');
+  btn.disabled=true;
+  btn.textContent='Iniciando...';
+  if(errEl) errEl.style.display='none';
+  fetch('/api/start',{method:'POST'}).then(r=>r.json()).then(d=>{
+    if(d.ok){
+      btn.disabled=true;
+      btn.textContent='▶ Iniciar Bot';
+      $('btn-stop').disabled=false;
+    } else {
+      btn.disabled=false;
+      btn.textContent='▶ Iniciar Bot';
+      const msg=d.error||'Error al iniciar el bot.';
+      const esLicencia = msg.includes('licencia') || msg.includes('License') || msg.includes('key');
+      if(esLicencia){
+        abrirModalLicencia();
+      } else if(errEl){
+        errEl.textContent=msg;
+        errEl.style.display='block';
+      } else {
+        alert(msg);
+      }
+    }
+  }).catch(e=>{
+    btn.disabled=false;
+    btn.textContent='▶ Iniciar Bot';
+    console.error(e);
+  });
+}
+function startBot() {
+  startBotInternal();
+}
+function stopBot() {
+  fetch('/api/stop',{method:'POST'}).then(r=>r.json()).then(d=>{
+    if(d.ok){$('btn-start').disabled=false;$('btn-stop').disabled=true}
+  }).catch(console.error);
+}
+function iniciarAnalisisIA() {
+  fetch('/api/iniciar-analisis-ia',{method:'POST'}).then(r=>r.json()).then(d=>{
+    alert(d.mensaje||'OK');
+  }).catch(console.error);
+}
+
+/* ── UI helpers ── */
+function arrowDir(d) {
+  if(d==='CALL'||d==='UP'||d==='call') return '<span class="arrow up">↑</span>';
+  if(d==='PUT'||d==='DOWN'||d==='put') return '<span class="arrow down">↓</span>';
+  return '<span class="neutral">—</span>';
+}
+function dirBadge(d) {
+  const isCall = d==='CALL'||d==='UP'||d==='call';
+  const isPut  = d==='PUT'||d==='DOWN'||d==='put';
+  if(isCall) return `<span class="dir-badge call">↑ CALL</span>`;
+  if(isPut)  return `<span class="dir-badge put">↓ PUT</span>`;
+  return `<span style="color:var(--muted)">—</span>`;
+}
+function confCell(val) {
+  const pct = parseFloat(val)||0;
+  let color = pct>=90?'var(--green)':pct>=80?'var(--blue)':pct>=70?'var(--yellow)':'var(--orange)';
+  return `<div class="conf-wrap"><span class="conf-val">${pct.toFixed(1)}%</span><div class="conf-bar-bg"><div class="conf-bar-fill" style="width:${Math.min(pct,100)}%;background:${color}"></div></div></div>`;
+}
+function resBadge(resultado) {
+  if(resultado==='WIN')  return `<span class="res-badge win">✓ WIN</span>`;
+  if(resultado==='LOSS') return `<span class="res-badge loss">✗ LOSS</span>`;
+  if(resultado==='?')    return `<span class="res-badge pend"><span class="pend-spinner"></span>PEND</span>`;
+  return `<span style="color:var(--muted)">${escH(resultado)}</span>`;
+}
+function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+/* ── Dashboard SSE update ── */
+function updateUI(s) {
+  const pill=$('conn-pill'),dot=$('conn-dot'),ct=$('conn-text');
+  if(s.conectado){pill.className='status-pill on';dot.className='dot pulse';ct.textContent='Conectado'}
+  else{pill.className='status-pill off';dot.className='dot';ct.textContent='Desconectado'}
+
+  $('btn-start').disabled=s.bot_running;
+  $('btn-stop').disabled=!s.bot_running;
+
+  const badge=$('account-badge');
+  badge.textContent=s.tipo_cuenta||'PRACTICE';
+  badge.className='badge '+(s.tipo_cuenta==='REAL'?'badge-real':'badge-practice');
+
+  $('uptime').textContent=s.uptime||'—';
+  $('cb-warn').className='cb-warning'+(s.circuit_breaker?' active':'');
+
+  const sc=$('signal-container');
+  if(s.senal_activa){
+    sc.style.display='block';
+    $('signal-par').textContent=s.senal_activa.par||'—';
+    $('signal-ts').textContent=s.senal_activa.ts||'';
+    const dd=$('signal-dir');
+    dd.textContent=s.senal_activa.direccion||'—';
+    dd.className='signal-dir '+(s.senal_activa.direccion==='CALL'?'call':'put');
+    $('signal-conf').textContent=(s.senal_activa.confianza||0)+'%';
+  }else{sc.style.display='none'}
+
+  // ── Stats ──
+  // ── Perfil broker tiempo real ──
+  const nameEl=$('account-name');
+  if(nameEl){
+    const nombreM=s.nombre_cuenta||'';
+    const moneda=s.moneda||'USD';
+    const balReal=(s.balance_real||0).toFixed(2);
+    const balPrac=(s.balance_practice||0).toFixed(2);
+    nameEl.textContent=nombreM?`${nombreM} — REAL:$${balReal} | DEMO:$${balPrac} ${moneda}`:'';
+  }
+  const opEl=$('op-en-curso');
+  if(opEl) opEl.style.display=s.operacion_en_curso?'inline-flex':'none';
+
+  const iaPill=$('ia-analisis-pill');
+  if(iaPill) iaPill.style.display=s.ia_analizando?'inline-flex':'none';
+
+  // ── Pares disponibles en el badge de cuenta ──
+  const paresDisp=s.pares_disponibles||[];
+  const pPanel=$('pares-panel-body');
+  const pCount=$('pares-count');
+  if(pCount) pCount.textContent=paresDisp.length;
+  if(pPanel && paresDisp.length){
+    pPanel.innerHTML=paresDisp.map(p=>`<span style="display:inline-block;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:2px 8px;margin:2px;font-size:11px;color:var(--blue)">${p}</span>`).join('');
+  } else if(pPanel && !paresDisp.length){
+    pPanel.innerHTML='<span class="no-data">Sin pares cargados — inicia el bot para cargar desde el broker</span>';
+  }
+
+  $('stat-balance').textContent='$'+(s.balance||0).toFixed(2);
+  const newTotal=s.trades_total||0;
+  if(newTotal!==_prevTotal){
+    _prevTotal=newTotal;
+    bumpCounter(newTotal, s);
+  }
+  $('stat-wins').textContent=s.trades_ganados||0;
+  $('stat-losses').textContent=s.trades_perdidos||0;
+  const pnl=s.pnl||0;
+  const pe=$('stat-pnl');
+  const conf=s.trades_confirmados||0;
+  pe.textContent=conf>0?(pnl>=0?'+$':'-$')+Math.abs(pnl).toFixed(2):'—';
+  pe.className='value '+(conf>0?(pnl>=0?'green':'red'):'');
+  // Win rate solo cuando hay trades confirmados
+  if(s.win_rate!==null && s.win_rate!==undefined){
+    $('stat-wr').textContent='Win Rate: '+s.win_rate.toFixed(1)+'%';
+  } else {
+    $('stat-wr').textContent='Win Rate: —';
+  }
+
+  // ── Log ──
+  const logs=s.log_eventos||[];
+  if(logs.length){
+    const lc=$('log-container');
+    lc.innerHTML='';
+    [...logs].reverse().forEach(l=>{
+      const div=document.createElement('div');
+      div.className='log-line';
+      div.innerHTML=`<span class="log-ts">${l.ts}</span><span class="log-${l.nivel}">${escH(l.msg)}</span>`;
+      lc.appendChild(div);
+    });
+    $('log-count').textContent=logs.length;
+  }
+
+  // ── Trade history (real-time, with PEND state) ──
+  const trades=s.historial_trades||[];
+  const tb=$('trades-body');
+  const hasPending=trades.some(t=>t.resultado==='?');
+  const pind=$('pend-indicator');
+  const tbar=$('trade-timer-bar');
+  pind.style.display=hasPending?'inline-flex':'none';
+  tbar.className='trade-timer-bar'+(hasPending?' active':'');
+  if(hasPending && !_timerRunning) startTradeTimer();
+  if(!hasPending && _timerRunning) stopTradeTimer();
+
+  if(trades.length){
+    const reversed=[...trades].reverse();
+    const newSig=reversed.map(t=>t.ts+'|'+t.resultado).join(',');
+    if(newSig!==_prevTradeSig){
+      _prevTradeSig=newSig;
+      tb.innerHTML='';
+      reversed.forEach((t,i)=>{
+        const isPend=t.resultado==='?';
+        const isWin=t.resultado==='WIN';
+        const isLoss=t.resultado==='LOSS';
+        const tr=document.createElement('tr');
+        let rowClass=isPend?'pend-row':'';
+        if(i===0) rowClass+=(isWin?' new-win':isLoss?' new-loss':' new-row');
+        tr.className=rowClass;
+        // Par: split off exchange suffix for cleaner display
+        const parParts=t.par.split('-');
+        const parBase=parParts[0]||t.par;
+        const parSuffix=parParts.slice(1).join('-')||'';
+        tr.innerHTML=`
+          <td style="color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums">${t.ts}</td>
+          <td><div class="par-cell">${escH(parBase)}<small>${escH(parSuffix)}</small></div></td>
+          <td>${dirBadge(t.direccion)}</td>
+          <td style="font-weight:700;color:var(--text)">$${(t.monto||0).toFixed(2)}</td>
+          <td>${confCell(t.confianza||0)}</td>
+          <td>${resBadge(t.resultado)}</td>`;
+        tb.appendChild(tr);
+      });
+    }
+    // Update badge
+    const tcb=$('trades-count-badge');
+    tcb.textContent=trades.length;
+    const lastRes=trades[trades.length-1]?.resultado;
+    tcb.className='trade-badge'+(lastRes==='WIN'?' win':lastRes==='LOSS'?' loss':'');
+  }
+
+  const mtf=s.mtf_estado||{};
+  const mc=$('mtf-container');
+  const pares=Object.keys(mtf);
+  if(pares.length){
+    mc.innerHTML='';
+    pares.forEach(par=>{
+      const m=mtf[par];
+      const div=document.createElement('div');
+      div.className='mtf-row';
+      div.innerHTML=`
+        <span class="mtf-par">${par}</span>
+        ${m.dir_30m!==undefined&&m.dir_30m!==null?`<span class="mtf-tf">${arrowDir(m.dir_30m)} 30m <small style="color:var(--muted)">${m.sc_30m||0}%</small></span>`:''}
+        <span class="mtf-tf">${arrowDir(m.dir_15m)} 15m <small style="color:var(--muted)">${m.sc_15m||0}%</small></span>
+        <span class="mtf-tf">${arrowDir(m.dir_5m)} 5m <small style="color:var(--muted)">${m.sc_5m||0}%</small></span>
+        <span class="mtf-tf">${arrowDir(m.dir_1m)} 1m <small style="color:var(--muted)">${m.sc_1m||0}%</small></span>
+        ${m.alineado?'<span class="aligned">✓ ALINEADO</span>':'<span class="not-aligned">Divergente</span>'}
+      `;
+      mc.appendChild(div);
+    });
+  }
+}
+
+/* ── SSE ── */
+function connectSSE(){
+  if(evtSource) evtSource.close();
+  evtSource=new EventSource('/events');
+  evtSource.onmessage=e=>{try{updateUI(JSON.parse(e.data))}catch(err){}};
+  evtSource.onerror=()=>setTimeout(connectSSE,3000);
+}
+
+/* ── CONFIG PANEL ── */
+const BOOL_FIELDS=['USAR_IA_ENGINE','USAR_PARES_OTC','USAR_PARES_FOREX','EXIGIR_ALINEACION_3TF','CIRCUIT_BREAKER_ACTIVADO'];
+
+const CFG_DEFAULTS={
+  TIPO_CUENTA:'PRACTICE',
+  IMPORTE_OPERACION_BASE:2.0,
+  DIAS_HISTORICOS:14,
+  MAX_DRAWDOWN_DIARIO:15.0,
+  MAX_FALLOS_CONSECUTIVOS:3,
+  COOLDOWN_MALAS_RACHAS_MINUTOS:20,
+  RESULTADO_POLL_INTENTOS:12,
+  CIRCUIT_BREAKER_ACTIVADO:false,
+  USAR_IA_ENGINE:true,
+  UMBRAL_IA_DIRECCION:88.0,
+  PESO_TECNICO:0.30,
+  PESO_NEURONAL:0.70,
+  AI_RETRAIN_EVERY_MINUTES:10,
+  AI_MIN_SAMPLES_TO_TRAIN:30,
+  DROPOUT_NEURONAL:0.3,
+  TASA_APRENDIZAJE_NEURONAL:0.0005,
+  USAR_PARES_OTC:true,
+  USAR_PARES_FOREX:true,
+  EXIGIR_ALINEACION_3TF:true,
+  UMBRAL_ALINEACION_15M:0.0,
+  UMBRAL_SEÑAL_DESTACADA:85.0,
+  UMBRAL_SEÑAL_CONFIRMADA:92.0
+};
+
+function _abrirPanel(data){
+  cfgValues={...CFG_DEFAULTS,...data};
+  populateCfg(cfgValues);
+  const st=$('save-status');
+  if(st) st.textContent='';
+  const ov=$('cfg-overlay'),pn=$('cfg-panel');
+  if(!ov||!pn) return;
+  ov.style.display='block';
+  void ov.offsetWidth;
+  ov.classList.add('visible');
+  pn.classList.add('open');
+  cfgOpen=true;
+}
+
+function openCfg(){
+  _abrirPanel({});
+  fetch('/api/config')
+    .then(r=>r.ok?r.json():Promise.reject())
+    .then(data=>{
+      cfgValues={...CFG_DEFAULTS,...data};
+      populateCfg(cfgValues);
+    })
+    .catch(()=>{});
+}
+
+function closeCfg(){
+  const ov=$('cfg-overlay');
+  const pn=$('cfg-panel');
+  ov.classList.remove('visible');
+  pn.classList.remove('open');
+  setTimeout(()=>{ov.style.display='none'},250);
+  cfgOpen=false;
+}
+
+function populateCfg(d){
+  Object.keys(d).forEach(k=>{
+    if(BOOL_FIELDS.includes(k)){
+      const t=$('tog-'+k);
+      if(t){d[k]?t.classList.add('on'):t.classList.remove('on')}
+    } else {
+      const el=$('cfg-'+k);
+      if(el) el.value=d[k];
+    }
+  });
+}
+
+function toggleBool(key){
+  cfgValues[key]=!cfgValues[key];
+  const t=$('tog-'+key);
+  if(t){cfgValues[key]?t.classList.add('on'):t.classList.remove('on')}
+}
+
+function showTab(name){
+  document.querySelectorAll('.cfg-tab').forEach((t,i)=>{
+    const names=['cuenta','riesgo','ia','pares','senales'];
+    t.classList.toggle('active', names[i]===name);
+  });
+  document.querySelectorAll('.cfg-section').forEach(s=>s.classList.remove('active'));
+  $('tab-'+name).classList.add('active');
+}
+
+function saveConfig(){
+  const payload={...cfgValues};
+  const NUMBER_FIELDS=['IMPORTE_OPERACION_BASE','MAX_DRAWDOWN_DIARIO','UMBRAL_IA_DIRECCION',
+    'PESO_TECNICO','PESO_NEURONAL','UMBRAL_SEÑAL_DESTACADA','UMBRAL_SEÑAL_CONFIRMADA',
+    'UMBRAL_ALINEACION_15M','DROPOUT_NEURONAL','TASA_APRENDIZAJE_NEURONAL'];
+  const INT_FIELDS=['DIAS_HISTORICOS','MAX_FALLOS_CONSECUTIVOS','COOLDOWN_MALAS_RACHAS_MINUTOS',
+    'AI_RETRAIN_EVERY_MINUTES','AI_MIN_SAMPLES_TO_TRAIN','RESULTADO_POLL_INTENTOS'];
+
+  NUMBER_FIELDS.forEach(k=>{const el=$('cfg-'+k);if(el&&el.value!=='')payload[k]=parseFloat(el.value)});
+  INT_FIELDS.forEach(k=>{const el=$('cfg-'+k);if(el&&el.value!=='')payload[k]=parseInt(el.value)});
+
+  const sel=$('cfg-TIPO_CUENTA');
+  if(sel) payload['TIPO_CUENTA']=sel.value;
+
+  const st=$('save-status');
+  st.style.color='var(--muted)';
+  st.textContent='Guardando...';
+
+  fetch('/api/config',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(payload)
+  }).then(r=>r.json()).then(d=>{
+    if(d.ok){
+      st.style.color='var(--green)';
+      st.textContent='✓ Configuración guardada correctamente';
+      setTimeout(()=>{st.textContent=''},3000);
+    } else {
+      st.style.color='var(--red)';
+      st.textContent='✗ Error: '+(d.error||'desconocido');
+    }
+  }).catch(e=>{
+    st.style.color='var(--red)';
+    st.textContent='✗ Error de red';
+  });
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&cfgOpen) closeCfg();
+  if(e.key==='Escape'&&pcOpen)  closePanelCliente();
+});
+
+fetch('/api/estado').then(r=>r.json()).then(updateUI).catch(()=>{});
+connectSSE();
+
+/* ── PANEL ADMIN CLIENTE ── */
+let pcOpen = false;
+const PC_MESES_ES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const PC_SERVER = '{{ server_url | default("") }}';
+
+function openPanelCliente() {
+  const ov = $('pc-overlay'), pn = $('pc-panel');
+  ov.style.display = 'block';
+  void ov.offsetWidth;
+  ov.classList.add('visible');
+  pn.classList.add('open');
+  pcOpen = true;
+  cargarPanelCliente();
+}
+
+function closePanelCliente() {
+  const ov = $('pc-overlay'), pn = $('pc-panel');
+  ov.classList.remove('visible');
+  pn.classList.remove('open');
+  setTimeout(() => ov.style.display = 'none', 250);
+  pcOpen = false;
+}
+
+async function cargarPanelCliente() {
+  const body = $('pc-body');
+  body.innerHTML = '<div class="pc-loading"><div class="pc-spin"></div><div style="margin-top:6px">Conectando al servidor de licencias...</div></div>';
+  try {
+    const r = await fetch('/api/panel-cliente');
+    const d = await r.json();
+    if (!d.ok) {
+      if (d.no_key) {
+        body.innerHTML = pcHtmlNoKey();
+      } else {
+        body.innerHTML = `<div class="pc-error">❌ ${escH(d.error || 'Error al cargar datos')}<br><br>
+          <small style="color:var(--muted)">Verificá que el servidor de licencias esté corriendo en localhost:5001</small><br><br>
+          <button onclick="cargarPanelCliente()" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:7px 14px;border-radius:6px;cursor:pointer;font-size:12px">↻ Reintentar</button>
+        </div>`;
+      }
+      return;
+    }
+    body.innerHTML = pcHtmlRender(d);
+  } catch(e) {
+    body.innerHTML = `<div class="pc-error">❌ No se pudo conectar al servidor de licencias.<br>
+      <small style="color:var(--muted)">Asegurate de que esté corriendo en localhost:5001</small><br><br>
+      <button onclick="cargarPanelCliente()" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:7px 14px;border-radius:6px;cursor:pointer;font-size:12px">↻ Reintentar</button>
+    </div>`;
+  }
+}
+
+function pcHtmlNoKey() {
+  return `<div class="pc-no-key">
+    <div style="font-size:36px;margin-bottom:10px">🔑</div>
+    <div style="font-weight:700;font-size:14px;margin-bottom:6px">Sin License Key configurada</div>
+    <div style="color:var(--muted);font-size:12px;line-height:1.6;margin-bottom:16px">
+      Necesitás activar tu licencia para acceder a los datos del cliente.
+    </div>
+    <button onclick="closePanelCliente();abrirModalLicencia()" class="pc-btn-link" style="display:inline-block;width:auto;padding:9px 20px">
+      🔑 Activar Licencia
+    </button>
+    <a href="${PC_SERVER}/registro" target="_blank" class="pc-btn-link-muted" style="display:inline-block;width:auto;padding:8px 18px">
+      ➕ Registrarse en el servidor
+    </a>
+  </div>`;
+}
+
+function pcHtmlRender(d) {
+  const u   = d.usuario;
+  const bs  = d.bot_stats || {};
+  const ahora      = new Date();
+  const mesActual  = ahora.getMonth() + 1;
+  const anioActual = ahora.getFullYear();
+  const reportes   = d.reportes || [];
+  const codigos    = d.codigos  || [];
+
+  // Reporte del mes actual (cerrado) vs sesión en vivo (bot_stats)
+  const repMes = reportes.find(r => r.mes === mesActual && r.anio === anioActual);
+  const mesCerrado = !!repMes?.cerrado_en || repMes?.saldo_final != null;
+
+  // Usar datos del servidor si el mes ya fue cerrado, sino datos en vivo del bot
+  const balInic  = mesCerrado
+    ? (repMes?.saldo_inicial != null ? repMes.saldo_inicial : null)
+    : (bs.balance_inicial > 0 ? bs.balance_inicial : null);
+  const balFin   = mesCerrado
+    ? (repMes?.saldo_final  != null ? repMes.saldo_final  : null)
+    : (bs.balance > 0 ? bs.balance : null);
+  const ganNeta  = mesCerrado
+    ? (repMes?.ganancia_neta != null ? repMes.ganancia_neta : null)
+    : (balInic != null && balFin != null ? balFin - balInic : bs.pnl || null);
+  const comision = mesCerrado
+    ? (repMes?.monto_cobro || 0)
+    : (ganNeta > 0 ? ganNeta * 0.30 : 0);
+  const trTotal  = mesCerrado ? (repMes?.total_trades    || 0) : (bs.trades_total    || 0);
+  const trWin    = mesCerrado ? (repMes?.trades_ganados  || 0) : (bs.trades_ganados  || 0);
+  const trLoss   = mesCerrado ? (repMes?.trades_perdidos || 0) : (bs.trades_perdidos || 0);
+  const wrPct    = trTotal > 0 ? ((trWin / trTotal) * 100).toFixed(1) : null;
+
+  const fmtBal  = v => v != null ? (v >= 0 ? '$' : '-$') + Math.abs(v).toFixed(2) : '—';
+  const fmtGan  = v => v != null ? (v >= 0 ? '+$' : '-$') + Math.abs(v).toFixed(2) : '—';
+  const ganColor = ganNeta > 0 ? 'var(--green)' : ganNeta < 0 ? 'var(--red)' : 'var(--text)';
+  const diasColor = u.dias_restantes <= 3 ? 'var(--red)' : u.dias_restantes <= 7 ? 'var(--yellow)' : 'var(--green)';
+
+  // ── Badges ──
+  const estadoBadge = {
+    activa:    '<span class="pc-badge pc-badge-activa">✓ Activa</span>',
+    bloqueada: '<span class="pc-badge pc-badge-bloqueada">⛔ Bloqueada</span>',
+    expirada:  '<span class="pc-badge pc-badge-expirada">✗ Expirada</span>',
+  }[u.estado] || `<span class="pc-badge">${escH(u.estado)}</span>`;
+  const botBadge = bs.bot_running
+    ? '<span class="pc-badge pc-badge-corriendo">▶ Operando</span>'
+    : bs.conectado
+      ? '<span class="pc-badge" style="background:rgba(88,166,255,.1);color:var(--blue);border:1px solid rgba(88,166,255,.3)">⚡ Conectado</span>'
+      : '<span class="pc-badge pc-badge-detenido">⏸ Detenido</span>';
+
+  // ── Alerta principal ──
+  let alertaHtml = '';
+  if (u.estado === 'bloqueada') {
+    const com$ = comision > 0 ? `$${comision.toFixed(2)} USD` : 'pendiente';
+    alertaHtml = `<div class="pc-alert pc-alert-block" style="margin-bottom:14px">
+      <b style="color:var(--red)">⛔ Bot bloqueado — Comisión pendiente</b><br>
+      <span style="font-size:12px;color:var(--muted)">Pagá la comisión de <b style="color:var(--orange)">${com$}</b> y luego ingresá tu código mensual para reactivar.</span>
+    </div>`;
+  } else if (u.estado === 'expirada') {
+    alertaHtml = `<div class="pc-alert pc-alert-block" style="margin-bottom:14px">
+      <b style="color:var(--red)">✗ Licencia vencida</b><br>
+      <span style="font-size:12px;color:var(--muted)">Ingresá el código de activación del mes para renovarla.</span>
+    </div>`;
+  } else if (u.estado === 'activa' && u.dias_restantes <= 5) {
+    alertaHtml = `<div class="pc-alert" style="background:rgba(210,153,34,.08);border:1px solid rgba(210,153,34,.4);margin-bottom:14px">
+      <b style="color:var(--yellow)">⚠️ Licencia por vencer en ${u.dias_restantes} día(s)</b><br>
+      <span style="font-size:12px;color:var(--muted)">Si el mes ya concluyó, cerrá el mes para registrar la comisión.</span>
+    </div>`;
+  } else if (u.estado === 'activa') {
+    alertaHtml = `<div class="pc-alert pc-alert-ok" style="margin-bottom:14px">
+      <b style="color:var(--green)">✅ Licencia activa</b>
+      <span style="font-size:12px;color:var(--muted);margin-left:6px">Vence en <b style="color:${diasColor}">${u.dias_restantes} días</b></span>
+    </div>`;
+  }
+
+  // ── Estadísticas sesión/mes ──
+  const origenLabel = mesCerrado
+    ? `<span style="color:var(--yellow);font-size:10px;font-weight:600">Mes cerrado</span>`
+    : `<span style="color:var(--blue);font-size:10px;font-weight:600">● Sesión en vivo</span>`;
+
+  // ── Historial últimos 3 meses ──
+  const histReps = reportes.filter(r => !(r.mes === mesActual && r.anio === anioActual)).slice(0, 3);
+  const histHtml = histReps.length ? histReps.map(rep => {
+    const gc = rep.ganancia_neta > 0 ? 'var(--green)' : rep.ganancia_neta < 0 ? 'var(--red)' : 'var(--muted)';
+    const gs = rep.ganancia_neta != null ? fmtGan(rep.ganancia_neta) : '—';
+    const pagoEl = rep.estado_pago === 'pagado'
+      ? '<span style="color:var(--green);font-size:10px;font-weight:700">✅ Pagado</span>'
+      : rep.monto_cobro > 0
+        ? '<span style="color:var(--yellow);font-size:10px;font-weight:700">⏳ Pendiente</span>'
+        : '<span style="color:var(--muted);font-size:10px">—</span>';
+    return `<div class="pc-code-row">
+      <span style="font-weight:700">${PC_MESES_ES[(rep.mes||1)-1]} ${rep.anio||''}</span>
+      <span style="font-family:monospace;color:${gc}">${gs}</span>
+      ${pagoEl}
+    </div>`;
+  }).join('') : '<div style="color:var(--muted);font-size:12px;padding:8px 0">Sin historial previo</div>';
+
+  // ── Código de activación mes actual ──
+  const codigoMesActual = codigos.find(c => c.numero_mes === mesActual && !c.usado);
+  const codigoHtml = codigoMesActual
+    ? `<div class="pc-code-row">
+        <span style="color:var(--muted);font-size:12px">Mes ${mesActual}</span>
+        <span class="pc-key-box" onclick="pcCopiarCodigo('${escH(codigoMesActual.codigo)}')" title="Clic para copiar">
+          ${escH(codigoMesActual.codigo)}
+        </span>
+        <span style="color:var(--blue);font-size:10px;font-weight:700">Disponible</span>
+      </div>`
+    : '<div style="color:var(--muted);font-size:12px;padding:8px 0">Sin código disponible para este mes</div>';
+
+  // ── Sección CERRAR MES ── (visible si licencia activa y mes no cerrado)
+  const mostrarCerrarMes = u.estado === 'activa' && !mesCerrado;
+  const cerrarMesHtml = mostrarCerrarMes ? `
+    <div class="pc-section-title">📤 Cierre de Mes</div>
+    <div style="background:rgba(88,166,255,.05);border:1px solid rgba(88,166,255,.25);border-radius:10px;padding:14px 16px;margin-bottom:16px">
+      <div style="font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:12px">
+        Al cerrar el mes se registra tu balance final y se calcula la comisión del 30% sobre la ganancia neta.
+        Si hay ganancia, el bot se bloquea hasta confirmar el pago.
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div style="flex:1">
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Balance actual del bot</div>
+          <div style="font-size:18px;font-weight:800;color:var(--blue)">${fmtBal(bs.balance || 0)}</div>
+        </div>
+        <div style="flex:1">
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">PnL sesión</div>
+          <div style="font-size:16px;font-weight:700;color:${bs.pnl >= 0 ? 'var(--green)' : 'var(--red)'}">${fmtGan(bs.pnl || 0)}</div>
+        </div>
+      </div>
+      <div id="pc-cerrar-status" style="font-size:12px;min-height:16px;margin-bottom:8px"></div>
+      <button id="pc-btn-cerrar" onclick="pcCerrarMes()" style="width:100%;background:var(--orange);color:#000;font-weight:700;border:none;border-radius:6px;padding:10px;cursor:pointer;font-size:13px;transition:opacity .15s">
+        📤 Cerrar Mes y Enviar Comisión
+      </button>
+    </div>` : '';
+
+  // ── Sección ACTIVAR LICENCIA ── (visible si bloqueada, expirada, o mes cerrado con ganancia)
+  const mostrarActivar = u.estado === 'bloqueada' || u.estado === 'expirada';
+  const activarHtml = mostrarActivar ? `
+    <div class="pc-section-title">🔑 Activar Licencia Mensual</div>
+    <div style="background:rgba(63,185,80,.05);border:1px solid rgba(63,185,80,.25);border-radius:10px;padding:14px 16px;margin-bottom:16px">
+      <div style="font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:12px">
+        Ingresá el código de activación mensual que recibiste por email o de parte de tu administrador.
+        Si no tenés conexión al servidor, el bot se activará automáticamente la próxima vez que se conecte.
+      </div>
+      <input id="pc-codigo-input" type="text" placeholder="XXXX-XXXX-XXXX-XXXX"
+        style="width:100%;background:var(--surface3);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:10px 13px;font-size:14px;font-family:monospace;letter-spacing:1px;outline:none;text-transform:uppercase;margin-bottom:8px"
+        oninput="this.value=this.value.toUpperCase()"
+        onkeydown="if(event.key==='Enter')pcActivarMes()">
+      <div id="pc-activar-status" style="font-size:12px;min-height:16px;margin-bottom:8px"></div>
+      <button id="pc-btn-activar" onclick="pcActivarMes()" style="width:100%;background:var(--green);color:#000;font-weight:700;border:none;border-radius:6px;padding:10px;cursor:pointer;font-size:13px;transition:opacity .15s">
+        ✅ Activar Licencia con Código
+      </button>
+      <div style="text-align:center;margin-top:10px">
+        <a href="https://wa.me/5492966605374" target="_blank" style="font-size:12px;color:#25D366;text-decoration:none">
+          💬 Contactar para obtener código
+        </a>
+      </div>
+    </div>` : '';
+
+  const keyCorta = d.license_key ? d.license_key.slice(0, 18) + '…' : '—';
+  const panelUrl = `${PC_SERVER}/panel?key=${encodeURIComponent(d.license_key || '')}`;
+
+  return `
+    ${alertaHtml}
+
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:16px">
+      <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px">Cliente</div>
+      <div style="font-size:17px;font-weight:800;color:var(--text);margin-bottom:8px">${escH(u.nombre)}</div>
+      <div class="pc-key-box" onclick="pcCopiarKey('${escH(d.license_key || '')}')" title="Clic para copiar">${escH(keyCorta)}</div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        ${estadoBadge} ${botBadge}
+        <span style="font-size:11px;color:${diasColor};font-weight:700">📅 ${u.dias_restantes} días</span>
+      </div>
+    </div>
+
+    <div class="pc-section-title" style="display:flex;justify-content:space-between;align-items:center">
+      <span>📊 Estadísticas — ${PC_MESES_ES[mesActual-1]} ${anioActual}</span>
+      ${origenLabel}
+    </div>
+    <div class="pc-stat-grid">
+      <div class="pc-stat"><div class="psl">Balance Inicial</div><div class="psv blue">${fmtBal(balInic)}</div></div>
+      <div class="pc-stat"><div class="psl">Balance Final</div><div class="psv" style="color:var(--text)">${fmtBal(balFin)}</div></div>
+      <div class="pc-stat"><div class="psl">Ganancia Neta</div><div class="psv" style="color:${ganColor}">${fmtGan(ganNeta)}</div></div>
+      <div class="pc-stat"><div class="psl">Comisión 30%</div><div class="psv" style="color:var(--orange)">$${comision.toFixed(2)}</div></div>
+      <div class="pc-stat"><div class="psl">✅ Win / ❌ Loss</div><div class="psv" style="font-size:15px"><span class="green">${trWin}</span><span style="color:var(--muted)"> / </span><span class="red">${trLoss}</span></div></div>
+      <div class="pc-stat"><div class="psl">Win Rate</div><div class="psv" style="color:var(--green)">${wrPct != null ? wrPct + '%' : '—'}</div></div>
+    </div>
+
+    ${cerrarMesHtml}
+    ${activarHtml}
+
+    <div class="pc-section-title">🔗 Cuenta IQ Option</div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0 14px;margin-bottom:16px">
+      <div class="pc-info-row"><span class="lbl">Email IQ</span><span class="val" style="font-size:12px">${escH(u.iq_email||'—')}</span></div>
+      <div class="pc-info-row"><span class="lbl">Tipo cuenta</span><span class="val">${escH(u.tipo_cuenta_iq||'—')}</span></div>
+      <div class="pc-info-row"><span class="lbl">Verificado</span><span class="val">${u.verificado_iq ? '<span style="color:var(--green)">✅ Sí</span>' : '<span style="color:var(--yellow)">⚠️ No</span>'}</span></div>
+      <div class="pc-info-row"><span class="lbl">Vencimiento</span><span class="val" style="font-size:12px">${u.expiracion ? u.expiracion.slice(0,10) : '—'}</span></div>
+    </div>
+
+    <div class="pc-section-title">📅 Historial mensual</div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0 14px;margin-bottom:16px">
+      ${histHtml}
+    </div>
+
+    <div class="pc-section-title">🔑 Código activación — mes ${mesActual}</div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0 14px;margin-bottom:16px">
+      ${codigoHtml}
+    </div>
+
+    <div class="pc-section-title">🔗 Accesos rápidos</div>
+    <a href="${panelUrl}" target="_blank" class="pc-btn-link">📊 Panel completo del cliente →</a>
+    <a href="${PC_SERVER}/" target="_blank" class="pc-btn-link-muted">⚙️ Panel Admin del servidor</a>
+    <button onclick="cargarPanelCliente()" class="pc-btn-link-muted" style="width:100%;margin-bottom:0">↻ Actualizar datos</button>
+  `;
+}
+
+async function pcCerrarMes() {
+  const btn = document.getElementById('pc-btn-cerrar');
+  const st  = document.getElementById('pc-cerrar-status');
+  if (!btn || !st) return;
+  if (!confirm('¿Confirmás el cierre del mes? Se calculará la comisión del 30% sobre la ganancia neta y se notificará al servidor.')) return;
+  btn.disabled = true;
+  btn.textContent = '⏳ Enviando datos...';
+  st.style.color = 'var(--muted)';
+  st.textContent = 'Conectando al servidor de licencias...';
+  try {
+    const r = await fetch('/api/cerrar-mes', {method: 'POST'});
+    const d = await r.json();
+    if (d.ok) {
+      const com = d.monto_cobro > 0 ? ` — Comisión: $${d.monto_cobro.toFixed(2)} USD` : '';
+      st.style.color = 'var(--green)';
+      st.textContent = `✅ Mes cerrado correctamente${com}`;
+      btn.textContent = '✅ Mes cerrado';
+      if (d.bloqueada) {
+        setTimeout(() => cargarPanelCliente(), 1500);
+      }
+    } else {
+      st.style.color = 'var(--red)';
+      st.textContent = '❌ ' + (d.error || d.detail || 'Error al cerrar el mes');
+      btn.disabled = false;
+      btn.textContent = '📤 Cerrar Mes y Enviar Comisión';
+    }
+  } catch(e) {
+    st.style.color = 'var(--red)';
+    st.textContent = '❌ Error de conexión';
+    btn.disabled = false;
+    btn.textContent = '📤 Cerrar Mes y Enviar Comisión';
+  }
+}
+
+async function pcActivarMes() {
+  const inp = document.getElementById('pc-codigo-input');
+  const btn = document.getElementById('pc-btn-activar');
+  const st  = document.getElementById('pc-activar-status');
+  if (!inp || !btn || !st) return;
+  const codigo = inp.value.trim().toUpperCase();
+  if (!codigo || codigo.length < 4) {
+    st.style.color = 'var(--red)';
+    st.textContent = '⚠️ Ingresá el código de activación.';
+    inp.focus();
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = '⏳ Verificando...';
+  st.style.color = 'var(--muted)';
+  st.textContent = 'Conectando al servidor...';
+  try {
+    const r = await fetch('/api/activar-mes-bot', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({codigo})
+    });
+    const d = await r.json();
+    if (d.ok) {
+      st.style.color = 'var(--green)';
+      st.textContent = `✅ ${d.mensaje || 'Licencia activada correctamente.'}`;
+      btn.textContent = '✅ Activada';
+      inp.value = '';
+      setTimeout(() => cargarPanelCliente(), 1800);
+    } else {
+      st.style.color = 'var(--red)';
+      st.textContent = '❌ ' + (d.error || d.mensaje || 'Código inválido o ya utilizado.');
+      if (d.offline) {
+        st.textContent += ' (sin conexión al servidor — verificá que esté corriendo)';
+      }
+      btn.disabled = false;
+      btn.textContent = '✅ Activar Licencia con Código';
+    }
+  } catch(e) {
+    st.style.color = 'var(--red)';
+    st.textContent = '❌ Error de red al conectar con el servidor.';
+    btn.disabled = false;
+    btn.textContent = '✅ Activar Licencia con Código';
+  }
+}
+
+function pcCopiarKey(key) {
+  navigator.clipboard.writeText(key).then(() => {
+    const el = $('pc-body')?.querySelector('.pc-key-box');
+    if (el) { const o=el.style.borderColor; el.style.borderColor='var(--green)'; setTimeout(()=>el.style.borderColor=o, 800); }
+  }).catch(()=>{});
+}
+
+function pcCopiarCodigo(code) {
+  navigator.clipboard.writeText(code).catch(()=>{});
+  // Feedback visual breve
+  const els = document.querySelectorAll('.pc-key-box');
+  els.forEach(el => {
+    if (el.textContent.trim() === code) {
+      const o = el.style.borderColor;
+      el.style.borderColor = 'var(--green)';
+      setTimeout(()=>el.style.borderColor=o, 800);
+    }
+  });
+}
+</script>
+</body>
+</html>

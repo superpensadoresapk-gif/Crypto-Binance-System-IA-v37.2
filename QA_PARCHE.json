@@ -1,0 +1,45 @@
+{
+  "version": "38.2.1-binance-native",
+  "runtime_files_replaced": [
+    "dashboard_api.py",
+    "binance_client.py"
+  ],
+  "other_files": "Only checker/tests/instructions/evidence",
+  "no_Datos": true,
+  "no_env": true,
+  "no_database": true,
+  "no_secret_files": true,
+  "source_tests": {
+    "tests": 225,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 23.698,
+    "passed": 225
+  },
+  "full_package_tests": {
+    "tests": 225,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 24.503,
+    "passed": 225
+  },
+  "exact_previous_zip_plus_patch_tests": {
+    "tests": 225,
+    "passed": 225,
+    "failures": 0,
+    "seconds": 24.987
+  },
+  "sse_first_and_subsequent_json_frames_tested": true,
+  "asgi_sse_body_and_disconnect_tested": true,
+  "legacy_routes": [
+    "/api/pares-broker",
+    "/api/rendimiento-par",
+    "/api/estadisticas-ia",
+    "/api/filtros-stats"
+  ],
+  "risk_or_signal_thresholds_changed": false,
+  "orders_sent_to_user_accounts": 0,
+  "scope": "Offline REST fake + ASGI; not executed on user Windows/Python 3.12 or authenticated Binance account"
+}
