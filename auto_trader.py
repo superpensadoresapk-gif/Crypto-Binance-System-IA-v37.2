@@ -431,7 +431,7 @@ class AutoTrader(EntryPipelineMixin, PositionPipelineMixin):
         self.require_openai_entry_approval = bool(require_openai_entry_approval)
         self.openai_entry_timeout_sec = max(5.0, float(openai_entry_timeout_sec))
         self._openai_fail_open_demo_setting = bool(openai_fail_open_demo)
-        self.openai_fail_open_demo = False
+        self.openai_fail_open_demo = self._openai_fail_open_demo_setting and self.trading_mode == 'DEMO'
         self.auto_capacity_demo = bool(auto_capacity_demo) and self.trading_mode == 'DEMO'
         self.fast_track_enabled = False
         self.fast_track_min_score = 92.0
@@ -715,6 +715,8 @@ class AutoTrader(EntryPipelineMixin, PositionPipelineMixin):
         self._quality_config=dict(cfg)
         self.require_openai_entry_approval=cfg.get('require_openai_entry_approval',False) is True
         self.openai_entry_timeout_sec=float(cfg.get('openai_entry_timeout_sec',8.0))
+        self._openai_fail_open_demo_setting=cfg.get('openai_fail_open_demo',False) is True
+        self.openai_fail_open_demo=self._openai_fail_open_demo_setting and self.trading_mode == 'DEMO'
         if cfg.get('bluechip_pairs'):
             self.bluechip_pairs = {str(x).upper() for x in cfg['bluechip_pairs']}
             self.BLUE_CHIP_PAIRS = frozenset(self.bluechip_pairs)

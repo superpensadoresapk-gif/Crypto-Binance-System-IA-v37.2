@@ -281,6 +281,10 @@ class EntryPipelineMixin:
         from auto_trader import _extract_fill_qty
         symbol, side, market = (signal.symbol, signal.direction.value, signal.market_type)
         client = self._client(market)
+        signal_mode = str(getattr(signal, 'trading_mode', self.trading_mode)).upper()
+        if signal_mode != self.trading_mode or client is None or client.trading_mode != self.trading_mode:
+            self._status(symbol, 'BLOCKED', 'Modo de señal/cliente no coincide con la cuenta activa', market)
+            return None
         if getattr(self, 'accounting_uncertain', False):
             self._status(symbol, 'BLOCKED', 'Contabilidad UNKNOWN: reconciliación manual necesaria', market)
             return None
@@ -296,9 +300,17 @@ class EntryPipelineMixin:
         if getattr(self, '_storage_error', ''):
             self._status(symbol, 'BLOCKED', self._storage_error, market)
             return None
-        if self.trading_mode == 'REAL' and hasattr(self, '_license_mgr') and (not self._license_mgr.can_real_trading()):
-            self._status(symbol, 'BLOCKED', 'Licencia no habilita operaciones REAL', market)
-            return None
+        if self.trading_mode == 'REAL':
+            manager = getattr(self, '_license_mgr', None)
+            try:
+                if manager is None or not callable(getattr(manager, 'can_real_trading', None)):
+                    raise RuntimeError('gestor de licencia ausente')
+                if not manager.can_real_trading():
+                    self._status(symbol, 'BLOCKED', 'Licencia no habilita operaciones REAL', market)
+                    return None
+            except Exception as exc:
+                self._status(symbol, 'BLOCKED', f'Licencia REAL no verificable; entrada bloqueada ({type(exc).__name__})', market)
+                return None
         if self.trading_mode == 'REAL' and os.getenv('BINANCE_REAL_TRADING_ENABLED', '').lower() not in {'1', 'true', 'yes', 'on'}:
             self._status(symbol, 'BLOCKED', 'REAL requiere autorización local explícita BINANCE_REAL_TRADING_ENABLED=1', market)
             return None
@@ -360,7 +372,7 @@ class EntryPipelineMixin:
         agent_approved, agent_reason = (False, 'No requerido por configuración')
         if self.require_openai_entry_approval:
             from strategy.llm_client import confirm_scanner_signal
-            approved, agent_reason = confirm_scanner_signal(symbol=symbol, direction=side, combined_score=signal.combined_score, neural_bias=signal.neural_bias, neural_conf=signal.neural_confidence, conditions=signal.conditions, win_rate=-1, consecutive_losses=self._consecutive_losses, recent_trades=[], timeout=self.openai_entry_timeout_sec, fail_open=bool(False), require_remote=True)
+            approved, agent_reason = confirm_scanner_signal(symbol=symbol, direction=side, combined_score=signal.combined_score, neural_bias=signal.neural_bias, neural_conf=signal.neural_confidence, conditions=signal.conditions, win_rate=-1, consecutive_losses=self._consecutive_losses, recent_trades=[], timeout=self.openai_entry_timeout_sec, fail_open=bool(self.openai_fail_open_demo and self.trading_mode == 'DEMO'), require_remote=True, trading_mode=self.trading_mode)
             if not approved:
                 self._status(symbol, 'BLOCKED', 'AgentIA: ' + agent_reason, market)
                 return None

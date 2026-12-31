@@ -95,7 +95,7 @@ class MarketScanner:
         self._movers_cache: Dict[str, Dict] = {}
         self._PRICES_TTL = 30
         self._MOVERS_TTL = 60
-        self.stats = {'total_scans': 0, 'pairs_scanned': 0, 'signals_found': 0, 'last_scan': None, 'scan_duration': 0.0, 'errors': 0, 'is_running': False, 'scan_paused': False, 'pause_reason': ''}
+        self.stats = {'total_scans': 0, 'pairs_scanned': 0, 'signals_found': 0, 'last_scan': None, 'last_scan_ran': False, 'skipped_scans': 0, 'scan_duration': 0.0, 'phase_durations': {}, 'errors': 0, 'is_running': False, 'scan_paused': False, 'pause_reason': ''}
         self._was_paused = False
         self._cycle_htf_rejects = 0
         self._cycle_atr_rejects = 0
@@ -224,25 +224,39 @@ class MarketScanner:
     def _scan_loop(self):
         while self._running:
             try:
-                t0 = time.time()
-                self._run_full_scan()
-                duration = time.time() - t0
-                with self._lock:
-                    self.stats['scan_duration'] = round(duration, 1)
-                    self.stats['last_scan'] = datetime.now(timezone.utc).isoformat()
-                    self.stats['total_scans'] += 1
+                t0 = time.monotonic()
+                ran = self._run_full_scan()
+                duration = time.monotonic() - t0
+                if ran:
+                    with self._lock:
+                        self.stats['scan_duration'] = round(duration, 1)
+                        self.stats['last_scan'] = datetime.now(timezone.utc).isoformat()
+                        self.stats['total_scans'] += 1
                 wait = max(2.0, self.scan_interval - duration)
-                if duration > self.scan_interval:
+                if ran and duration > self.scan_interval:
                     wait = max(wait, min(30.0, duration * 0.25))
-                    logger.warning(f'⚠ [SCAN-SLOW] Ciclo tardó {duration:.1f}s > intervalo {self.scan_interval}s — pausa adaptativa de {wait:.1f}s aplicada; reducir universo o aumentar scan_interval si persiste')
+                    with self._lock:
+                        phases = dict(self.stats.get('phase_durations', {}))
+                    slowest = max(phases.items(), key=lambda item: item[1], default=('', 0.0))
+                    evidence = f'; fase observada más lenta={slowest[0]} ({slowest[1]:.1f}s)' if slowest[0] else ''
+                    logger.warning(f'⚠ [SCAN-SLOW] Ciclo tardó {duration:.1f}s > intervalo {self.scan_interval}s{evidence}; pausa adaptativa de {wait:.1f}s')
                 for _ in range(int(wait * 10)):
                     if not (self._running or getattr(self, '_manual_scan', False)):
                         break
                     time.sleep(0.1)
             except Exception as e:
                 logger.error(f'Scan loop error: {e}')
-                self.stats['errors'] += 1
+                with self._lock:
+                    self.stats['errors'] += 1
+                    self.stats['last_scan_ran'] = False
                 time.sleep(10)
+
+    def _record_skipped_scan(self, reason: str) -> None:
+        with self._lock:
+            self.stats['last_scan_ran'] = False
+            self.stats['skipped_scans'] += 1
+            skipped = self.stats['skipped_scans']
+        logger.info('[SCAN-SKIP] reason=%s skipped_scans=%d', reason, skipped)
 
     def _check_capacity(self) -> tuple:
         """Consulta si hay cupo para nuevos trades (capacity_check callback)."""
@@ -270,21 +284,25 @@ class MarketScanner:
           graciosamente si no hay slot disponible.
         """
         if not self._scan_active_lock.acquire(blocking=False):
-            logger.info('_run_full_scan: omitido — otro escaneo activo (auto+manual solapados)')
-            return
+            self._record_skipped_scan('scan_already_active')
+            return False
         try:
             unfinished = [f for f in getattr(self, '_outstanding_market_jobs', []) if not f.done()]
             self._outstanding_market_jobs = unfinished
             if unfinished:
-                logger.warning('[SCAN-BUSY] Aún hay I/O de un ciclo anterior; no se acumulan pools')
-                return
+                self._record_skipped_scan('previous_market_io_pending')
+                return False
             with latency.span('scan.cycle'):
-                return self._run_full_scan_impl()
+                self._run_full_scan_impl()
+            with self._lock:
+                self.stats['last_scan_ran'] = True
+            return True
         finally:
             self._scan_active_lock.release()
 
     def _run_full_scan_impl(self):
         """Implementación interna de _run_full_scan (llamar siempre bajo _scan_active_lock)."""
+        cycle_started = time.monotonic()
         mon = get_monitor()
         self._maybe_refresh_universe()
         if hasattr(self.engine, 'diagnostics'):
@@ -294,6 +312,8 @@ class MarketScanner:
         self._cycle_ia_rejects = 0
         self._cycle_signals_raw = 0
         _priority_jobs = {}
+        priority_started = time.monotonic()
+        priority_errors = 0
         for _market_type, _pairs in self.scan_markets:
             _executor = self._get_market_executor(_market_type)
             if _executor is not None:
@@ -309,8 +329,14 @@ class MarketScanner:
                 if not _future.done():
                     self._outstanding_market_jobs.append(_future)
                 logger.exception('Error en análisis prioritario %s: %s', _market_type, _market_error)
+                priority_errors += 1
                 with self._lock:
                     self.stats['errors'] += 1
+        priority_duration = time.monotonic() - priority_started
+        priority_pairs = sum(1 for market, pairs in self.scan_markets if market in _priority_jobs
+                             for pair in pairs if pair in self.PRIORITY_PAIRS)
+        logger.info('[SCAN-PHASES] phase=priority duration_s=%.3f markets=%d pairs=%d signals=%d errors=%d',
+                    priority_duration, len(_priority_jobs), priority_pairs, len(priority_signals), priority_errors)
         min_score = getattr(self.engine, 'MIN_SCORE_FOR_EVICTION', 80.0)
         for sig in priority_signals:
             if self._is_spot_short_signal(sig):
@@ -346,6 +372,8 @@ class MarketScanner:
         mon.scan_iniciado(mercados, total_pares)
         t0 = time.time()
         senales_ciclo = len(priority_signals)
+        altcoins_started = time.monotonic()
+        altcoin_errors = 0
         _markets = [(m, p) for m, p in self.scan_markets if self._running or getattr(self, '_manual_scan', False)]
         _market_count = max(1, len(_markets))
         _base_workers, _extra_workers = divmod(max(1, self.max_workers), _market_count)
@@ -374,10 +402,22 @@ class MarketScanner:
                 if not _future.done():
                     self._outstanding_market_jobs.append(_future)
                 logger.exception('Error escaneando mercado %s: %s', market_type, _market_error)
+                altcoin_errors += 1
                 with self._lock:
                     self.stats['errors'] += 1
+        altcoins_duration = time.monotonic() - altcoins_started
+        altcoin_pairs = sum(1 for _, pairs in _markets for pair in pairs
+                            if pair not in self.PRIORITY_PAIRS)
+        logger.info('[SCAN-PHASES] phase=altcoins duration_s=%.3f markets=%d pairs=%d signals=%d errors=%d',
+                    altcoins_duration, len(_market_jobs), altcoin_pairs,
+                    senales_ciclo - len(priority_signals), altcoin_errors)
         mon.scan_completado(time.time() - t0, senales_ciclo)
+        phase_durations = {'priority': round(priority_duration, 3), 'altcoins': round(altcoins_duration, 3)}
+        with self._lock:
+            self.stats['scan_duration'] = round(time.monotonic() - cycle_started, 1)
+            self.stats['phase_durations'] = phase_durations
         self._generar_sugerencias_ciclo(mon, senales_ciclo)
+        return True
 
     def _scan_priority_pairs(self, market_filter: Optional[str]=None) -> list:
         found = []
@@ -686,7 +726,10 @@ class MarketScanner:
                     mon.mejora_detectada('Credenciales API', f"Se detectaron {senales_ciclo} señales válidas en este ciclo pero ninguna se puede ejecutar porque no hay API Keys de Binance configuradas. Ve a la pestaña 'API Config' para añadirlas y empezar a operar.", 'ALTO')
             current_duration = self.stats.get('scan_duration', 0)
             if current_duration > self.scan_interval:
-                mon.mejora_detectada('Optimización de Ciclo (SCAN-SLOW)', f'El escaneo tardó {current_duration:.1f}s. Se ha activado el paralelismo por pool único (v36.2.2.88) para reducir la latencia y garantizar datos frescos.', 'ALTO')
+                phases = self.stats.get('phase_durations', {})
+                slowest = max(phases.items(), key=lambda item: item[1], default=('', 0.0))
+                observed = f' La fase observada de mayor duración fue {slowest[0]} ({slowest[1]:.1f}s).' if slowest[0] else ''
+                mon.mejora_detectada('Optimización de Ciclo (SCAN-SLOW)', f'El escaneo tardó {current_duration:.1f}s, por encima del intervalo configurado ({self.scan_interval}s).{observed} Revisar los tiempos de fase antes de atribuir una causa.', 'ALTO')
             if self._cycle_atr_rejects >= 10:
                 mon.mejora_detectada('Baja Volatilidad General', f"{self._cycle_atr_rejects} pares fueron descartados por ATR bajo (< {getattr(self.engine, 'MIN_ATR_PCT', 0.15):.2f}%). El mercado está en fase de consolidación. Las señales de alta calidad serán menos frecuentes hasta que aumente el rango de movimiento.", 'BAJO')
         except Exception as e:
