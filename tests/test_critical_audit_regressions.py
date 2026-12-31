@@ -139,6 +139,36 @@ def test_saving_configuration_does_not_enable_autotrader(api):
     assert main.auto_trader.enabled is False
 
 
+def test_compound_policy_is_disabled_and_checkpoint_restores(native_factory):
+    import auto_trader
+
+    trader, _, _, _ = native_factory("DEMO")
+    assert auto_trader.NO_MARTINGALE is True
+    assert normalize_config({"compound_auto": True})["compound_auto"] is False
+
+    trader.initial_deposit = 100.0
+    trader.account_balance = 250.0
+    trader.compound_milestone = 100.0
+    trader._save_account()
+    trader.compound_milestone = 0.0
+    trader._load_account()
+    assert trader.compound_milestone == 100.0
+    assert trader.account_balance == 250.0
+
+    trader.usdt_per_trade = 12.0
+    trader._check_compound_interest()
+    assert trader.usdt_per_trade == 12.0
+
+
+def test_financial_account_reset_remains_disabled(api):
+    client, _, headers, _ = api
+
+    response = client.post("/api/account/reset", json={}, headers=headers)
+
+    assert response.status_code == 409
+    assert "deshabilitado" in response.json()["detail"]
+
+
 def test_scanner_skip_does_not_claim_scan_ran_or_advance_last_scan():
     from unittest.mock import MagicMock
     from scanner import MarketScanner

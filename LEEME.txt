@@ -27,6 +27,10 @@ DÓNDE ESTÁN TUS DATOS
   Con el .exe:       %APPDATA%\Crypto Binance System IA\Datos
                      (botón "Abrir carpeta de datos")
   Con python main.py: carpeta Datos del proyecto
+El paquete incluye Datos\bot_config.json como perfil inicial seguro: DEMO,
+AutoTrader apagado, sin credenciales ni historial de cuenta. El programa crea los
+archivos runtime restantes al arrancar. No reemplaces tu carpeta Datos por otra
+instalación ni compartas una carpeta Datos que ya haya sido usada.
 Haz copia de la carpeta entera. Sin .session_secret.key, o si cambias el nombre del
 PC, las claves guardadas no se pueden leer: el programa lo avisa y, si aceptas, aparta
 una copia y te las vuelve a pedir. No compartas esa carpeta.

@@ -208,8 +208,10 @@ Estructura:
 - `main.py`, `dashboard_api.py`, `templates/`, `server/`: UI, API, seguridad, licencias.
 - `session_secret.py`, `secret_storage.py`, `config_security.py`: clave de cifrado y datos cifrados.
 - `launcher.py`, `app_bootstrap.py`, `crypto_binance.spec`, `CREAR_EXE.bat`: ventana, carpetas de datos y creación del `.exe`.
+
+La revisión del código frente a informes de entrega está en `INFORME_REVISION_SISTEMA.md`. Para que otra IA continúe sin repetir la exploración, consulta `docs/MEMORIA_SISTEMA_IA.md`; ambos distinguen evidencia vigente de resultados históricos.
 - `tools/`: setup de administrador, diagnóstico de lectura y QA aislada.
 - `tests/`: transportes falsos no importados por producción.
-- `Datos/`: configuración limpia y modelos; estado privado se crea al ejecutar.
+- `Datos/`: perfil inicial seguro en `bot_config.json`; no se incluyen pesos de modelo y el estado privado se crea al ejecutar.
 
 **Rotar las claves incluidas en el ZIP original compartido.** El nuevo ZIP no las contiene. Revisar `FILES_SHA256.json` y el checksum del archivo descargado antes de usar.

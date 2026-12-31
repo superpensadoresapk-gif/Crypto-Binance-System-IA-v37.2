@@ -144,6 +144,25 @@ def test_partial_and_stop_replacement(native_factory,market):
     assert not trader.open_trades
 
 
+@pytest.mark.parametrize('market',['FUTURES','SPOT'])
+def test_monitor_tracks_tp1_tp2_tp3_to_final_close(native_factory,market):
+    trader,client,exchange,_=native_factory('DEMO',market,amount=30.)
+    trade=trader.execute_signal(valid_signal(market=market));assert trade is not None,trader.get_execution_status()
+
+    exchange.price=trade.tp1*1.002
+    trader.monitor_trades()
+    assert trade.id in trader.open_trades and trade.tp1_hit and trade.qty_tp1_executed>0
+
+    exchange.price=trade.tp2*1.002
+    trader.monitor_trades()
+    assert trade.id in trader.open_trades and trade.tp2_hit and trade.qty_tp2_executed>0
+
+    exchange.price=trade.take_profit*1.002
+    trader.monitor_trades()
+    assert trade.id not in trader.open_trades
+    assert trade.close_state=='CONFIRMED' and trade.qty_final_executed>0
+
+
 def test_spot_cancelreplace_releases_locked_base(native_factory):
     trader,client,exchange,_=native_factory('DEMO','SPOT')
     trade=trader.execute_signal(valid_signal(market='SPOT'));assert trade is not None

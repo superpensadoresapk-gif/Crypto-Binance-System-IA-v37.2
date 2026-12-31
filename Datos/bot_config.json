@@ -1,0 +1,20 @@
+{
+  "trading_mode": "DEMO",
+  "demo_execution_backend": "EXCHANGE",
+  "signal_analysis_mode": "TECHNICAL",
+  "auto_trading": false,
+  "initial_deposit": 0.0,
+  "usdt_per_trade": 10.0,
+  "leverage": 3,
+  "max_concurrent": 3,
+  "scan_futures": true,
+  "scan_spot": false,
+  "scan_interval": 60,
+  "profit_gate_target": "TP1",
+  "engine_min_rr": 1.2,
+  "default_slippage_pct": 0.1,
+  "min_tp1_cost_multiple": 3.0,
+  "require_openai_entry_approval": false,
+  "openai_fail_open_demo": false,
+  "compound_auto": false
+}

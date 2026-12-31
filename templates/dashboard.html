@@ -1163,9 +1163,8 @@
         <div class="form-group">
           <label class="form-label">USDT por trade <span style="color:var(--accent2)">(mín. $1)</span></label>
           <input class="form-input" id="cfg-usdt" type="number" min="1" step="1" value="10" oninput="updateCommitmentHint()">
-          <div style="margin-top:7px;display:flex;align-items:center;gap:8px;">
-            <label class="toggle"><input type="checkbox" id="cfg-compound-auto" disabled title="Capital de Binance; no aumentar riesgo automáticamente" onchange="toggleCompoundAuto(this.checked); updateCommitmentHint()"><span class="slider"></span></label>
-            <span style="font-size:0.82rem;color:var(--text2);">Automático — 10% del balance por trade (Demo y Real)</span>
+          <div style="font-size:0.78rem;color:var(--text2);margin-top:7px;">
+            Compuesto automático deshabilitado: el hito guardado se restaura al arrancar, pero no hay reinicio manual del compuesto. El monto por operación permanece fijo.
           </div>
         </div>
         <div class="form-group">
@@ -1324,13 +1323,9 @@
             <span id="cfg-acct-roi" style="font-weight:600;">—</span>
           </div>
         </div>
-        <div style="font-size:0.78rem;color:var(--text2);margin-bottom:10px;">
-          💡 Los depósitos y retiros se realizan directamente en tu cuenta Binance.
+        <div class="alert alert-warning" style="font-size:0.78rem;margin-bottom:10px;">
+          Depósitos y retiros se gestionan directamente en Binance. El reinicio financiero local está deshabilitado para conservar el ledger y el historial; usa una instalación de datos separada para pruebas aisladas.
         </div>
-        <div style="border-top:1px solid var(--border);margin:12px 0 10px;"></div>
-        <button class="btn btn-danger btn-sm" onclick="confirmResetAccount()" style="width:100%;">
-          🔄 Reiniciar cuenta al depósito inicial
-        </button>
       </div>
     </div>
   </div>
@@ -2634,8 +2629,7 @@
     const hint = document.getElementById('cfg-max-usdt-hint');
     if (!hint) return;
     const usdt = Math.max(1, parseFloat(document.getElementById('cfg-usdt')?.value || '10'));
-    const auto = !!document.getElementById('cfg-compound-auto')?.checked;
-    hint.textContent = auto ? '10% del balance' : ('$' + usdt.toFixed(2));
+    hint.textContent = '$' + usdt.toFixed(2);
   }
 
   function liveCell(t, realized, realizedColor) {
@@ -3406,17 +3400,12 @@
 
 
   // ── Config ───────────────────────────────────────────────────────────────────
-  function toggleCompoundAuto(enabled) {
-    const usdtEl = document.getElementById('cfg-usdt');
-    if (usdtEl) { usdtEl.disabled = enabled; usdtEl.style.opacity = enabled ? '0.45' : '1'; }
-  }
-
   function updateEffectiveConfigSummary(d) {
     const el = document.getElementById('cfg-effective-summary');
     if (!el || !d) return;
     const managed = d.managed_open_trades ?? d.open_trades_managed ?? '—';
     const imported = d.imported_open_trades ?? '—';
-    const amount = d.compound_auto ? '10% del balance' : ('$' + fmt(d.usdt_per_trade));
+    const amount = '$' + fmt(d.usdt_per_trade);
     el.textContent = `Aplicado en runtime: ${amount}/trade · ${d.leverage}× Futures · ${managed}/${d.max_concurrent} gestionados · ${imported} importados · trailing ${fmt(d.trailing_stop_pct)}% / activación ${fmt(d.trailing_activation_pct)}%`;
   }
 
@@ -3462,11 +3451,6 @@
         autoStatus.className = d.auto_trading ? 'alert alert-warning' : 'alert alert-success';
         autoStatus.textContent = `AutoTrader ${d.auto_trading ? 'habilitado' : 'apagado'}. Se controla con el interruptor superior; Guardar Config no cambia este estado.`;
       }
-      const caEl = document.getElementById('cfg-compound-auto');
-      if (caEl) {
-        caEl.checked = !!d.compound_auto;
-        toggleCompoundAuto(!!d.compound_auto);
-      }
       updateCommitmentHint();
       updateEffectiveConfigSummary(d);
     } catch (e) {}
@@ -3494,18 +3478,6 @@
     }
   }
 
-  async function confirmResetAccount() {
-    if (!confirm('⚠️ ¿Reiniciar la cuenta de inversión al depósito inicial?\nEsto NO afecta tu historial de trades.')) return;
-    try {
-      const r = await api('/api/account/reset', 'POST');
-      toast(`🔄 Cuenta reiniciada — Balance: $${fmt(r.balance)} USDT`, 'success');
-      await loadAccountInfo();
-      loadStatus();
-    } catch (e) {
-      toast('Error: ' + e.message, 'error');
-    }
-  }
-
   async function saveConfig() {
     const usdt = Math.max(1, parseFloat(document.getElementById('cfg-usdt').value));
     const lev = Math.min(125, Math.max(1, _getSelectedLeverage()));
@@ -3522,7 +3494,6 @@
       use_trailing: document.getElementById('cfg-use-trailing').checked,
       scan_futures: document.getElementById('cfg-futures').checked,
       scan_spot: document.getElementById('cfg-spot').checked,
-      compound_auto: !!(document.getElementById('cfg-compound-auto')?.checked),
       min_projected_net_pnl_pct_spot: parseFloat(document.getElementById('cfg-pnl-spot')?.value || '1.8'),
       min_projected_net_pnl_pct_futures: parseFloat(document.getElementById('cfg-pnl-futures')?.value || '1.5'),
       openai_entry_timeout_sec: parseFloat(document.getElementById('cfg-ai-timeout')?.value || '12'),
@@ -3532,10 +3503,9 @@
     };
     try {
       const saved = await api('/api/config', 'POST', cfg);
-      const autoMsg = cfg.compound_auto ? ' — Modo automático 10% activado' : '';
       updateEffectiveConfigSummary(saved.config || cfg);
       await loadConfigForm();
-      toast(`✅ Config guardada${autoMsg} (apalancamiento: ${lev}×)`, 'success');
+      toast(`✅ Config guardada (apalancamiento: ${lev}×)`, 'success');
       loadStatus();
     } catch (e) {
       toast('Error: ' + e.message, 'error');
