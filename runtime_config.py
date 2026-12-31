@@ -117,6 +117,8 @@ def normalize_config(config: dict) -> dict:
         result[key] = value
     if result["max_microcap_leverage"] > result["max_altcoin_leverage"]:
         raise ConfigError("max_microcap_leverage no puede superar max_altcoin_leverage")
+    if result["trading_mode"] == "REAL":
+        result["openai_fail_open_demo"] = False
     # No-Martingala es una política, no un switch que el formulario pueda anular.
     result["compound_auto"]=False
     result["order_manager_enabled"]=False  # propietario único: StopController de AutoTrader

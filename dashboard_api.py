@@ -811,7 +811,7 @@ def install_dashboard_api(app, templates, state: Dict[str, Any]) -> None:
     async def get_config():
         cfg = dict(state['bot_config'])
         trader = state['auto_trader']
-        cfg.update({'usdt_per_trade': trader.usdt_per_trade, 'leverage': trader.leverage, 'max_concurrent': trader.max_concurrent, 'trailing_stop_pct': trader.trailing_stop_pct * 100.0, 'trailing_activation_pct': trader.trailing_activation_pct * 100.0, 'use_trailing': bool(trader.use_trailing), 'auto_trading': bool(trader.enabled), 'compound_auto': bool(trader.compound_auto), 'min_projected_net_pnl_pct_spot': trader.min_projected_net_pnl_pct_spot, 'min_projected_net_pnl_pct_futures': trader.min_projected_net_pnl_pct_futures, 'engine_min_rr': float(getattr(state.get('engine'), 'MIN_RR', 3.0)), 'engine_min_target_pct': float(getattr(state.get('engine'), 'MIN_TARGET_PCT', 10.0)), 'sell_filter_enabled': bool(getattr(trader, 'sell_filter_enabled', True)), 'sell_min_score': float(getattr(trader, 'sell_min_score', 88.0)), 'loss_cooldown_minutes': int(getattr(trader, 'loss_cooldown_minutes', 30)), 'max_symbol_losses': int(getattr(trader, 'max_symbol_losses', 2)), 'symbol_loss_window_minutes': int(getattr(trader, 'symbol_loss_window_minutes', 120)), 'max_consecutive_losses': int(getattr(trader, 'max_consecutive_losses', 3)), 'drawdown_pause_minutes': int(getattr(trader, 'drawdown_pause_minutes', 30)), 'max_altcoin_leverage': int(getattr(trader, 'max_altcoin_leverage', 5)), 'max_microcap_leverage': int(getattr(trader, 'max_microcap_leverage', 3))})
+        cfg.update({'usdt_per_trade': trader.usdt_per_trade, 'leverage': trader.leverage, 'max_concurrent': trader.max_concurrent, 'trailing_stop_pct': trader.trailing_stop_pct * 100.0, 'trailing_activation_pct': trader.trailing_activation_pct * 100.0, 'use_trailing': bool(trader.use_trailing), 'auto_trading': bool(trader.enabled), 'openai_fail_open_demo': bool(getattr(trader, 'openai_fail_open_demo', False) and trader.trading_mode == 'DEMO'), 'compound_auto': bool(trader.compound_auto), 'min_projected_net_pnl_pct_spot': trader.min_projected_net_pnl_pct_spot, 'min_projected_net_pnl_pct_futures': trader.min_projected_net_pnl_pct_futures, 'engine_min_rr': float(getattr(state.get('engine'), 'MIN_RR', 3.0)), 'engine_min_target_pct': float(getattr(state.get('engine'), 'MIN_TARGET_PCT', 10.0)), 'sell_filter_enabled': bool(getattr(trader, 'sell_filter_enabled', True)), 'sell_min_score': float(getattr(trader, 'sell_min_score', 88.0)), 'loss_cooldown_minutes': int(getattr(trader, 'loss_cooldown_minutes', 30)), 'max_symbol_losses': int(getattr(trader, 'max_symbol_losses', 2)), 'symbol_loss_window_minutes': int(getattr(trader, 'symbol_loss_window_minutes', 120)), 'max_consecutive_losses': int(getattr(trader, 'max_consecutive_losses', 3)), 'drawdown_pause_minutes': int(getattr(trader, 'drawdown_pause_minutes', 30)), 'max_altcoin_leverage': int(getattr(trader, 'max_altcoin_leverage', 5)), 'max_microcap_leverage': int(getattr(trader, 'max_microcap_leverage', 3))})
         cfg['auto_capacity_demo'] = bool(getattr(trader, 'auto_capacity_demo', False))
         cfg['capacity_limit'] = int(trader._capacity_limit())
         try:
@@ -824,21 +824,24 @@ def install_dashboard_api(app, templates, state: Dict[str, Any]) -> None:
             cfg['imported_open_trades'] = 0
         return cfg
 
-    @app.post('/api/config')
-    async def update_config(payload: Dict[str, Any]):
+    async def _update_config(payload: Dict[str, Any], allow_autotrader_toggle: bool=False):
+        if 'auto_trading' in payload and not allow_autotrader_toggle:
+            raise HTTPException(400, 'AutoTrader se activa por separado; usar /api/config/toggle-autotrader')
         unknown = set(payload) - set(DEFAULT_CONFIG)
         if unknown:
             raise HTTPException(400, 'Claves de config no admitidas: ' + ', '.join(sorted(unknown)))
+        trader = state['auto_trader']
         try:
             cfg = normalize_config({**state['bot_config'], **payload})
         except ConfigError as exc:
             raise HTTPException(422, str(exc))
+        if not allow_autotrader_toggle:
+            cfg['auto_trading'] = bool(trader.enabled)
         old = state['bot_config']
         if 'initial_deposit' in payload and cfg['initial_deposit'] != old['initial_deposit']:
             raise HTTPException(409, 'Capital inicial solo al crear instalación; depósitos Binance conservan auditoría')
         if any((cfg[k] != old.get(k) for k in ('trading_mode', 'demo_execution_backend'))):
             raise HTTPException(409, 'Usar /api/mode para cambiar entorno/backend sin exposición')
-        trader = state['auto_trader']
         if cfg['max_concurrent'] < len(trader.open_trades) + len(trader._pending_snipers):
             raise HTTPException(409, 'Capacidad no puede reducirse por debajo de exposición/reservas')
         if cfg['auto_trading'] and (trader._storage_error or trader.accounting_uncertain):
@@ -861,7 +864,7 @@ def install_dashboard_api(app, templates, state: Dict[str, Any]) -> None:
                     trader.compound_auto = False
                     for key in ('timestop_min', 'timestop_enabled', 'timestop_profit_buffer_pct', 'require_openai_entry_approval', 'openai_entry_timeout_sec', 'sell_filter_enabled', 'sell_min_score', 'loss_cooldown_minutes', 'max_symbol_losses', 'symbol_loss_window_minutes', 'max_consecutive_losses', 'drawdown_pause_minutes', 'max_altcoin_leverage', 'max_microcap_leverage', 'default_slippage_pct', 'min_projected_net_pnl_pct', 'min_projected_net_pnl_pct_spot', 'min_projected_net_pnl_pct_futures'):
                         setattr(trader, key, cfg[key])
-                    trader.openai_fail_open_demo = False
+                    trader.openai_fail_open_demo = bool(cfg['openai_fail_open_demo'] and trader.trading_mode == 'DEMO')
                     trader.enabled = cfg['auto_trading']
                     trader.apply_quality_config(cfg)
                     state['engine'].configure_from_config(cfg)
@@ -891,10 +894,14 @@ def install_dashboard_api(app, templates, state: Dict[str, Any]) -> None:
             return {'ok': True, 'config': dict(cfg)}
         return await asyncio.to_thread(apply)
 
+    @app.post('/api/config')
+    async def update_config(payload: Dict[str, Any]):
+        return await _update_config(payload)
+
     @app.post('/api/config/toggle-autotrader')
     async def toggle_autotrader():
         trader = state['auto_trader']
-        result = await update_config({'auto_trading': not trader.enabled})
+        result = await _update_config({'auto_trading': not trader.enabled}, allow_autotrader_toggle=True)
         return {'ok': True, 'enabled': trader.enabled, 'state': 'activado' if trader.enabled else 'desactivado'}
 
     @app.post('/api/mode')
@@ -1356,7 +1363,7 @@ def install_dashboard_api(app, templates, state: Dict[str, Any]) -> None:
 
     @app.get('/api/settings/test-openai')
     async def test_openai():
-        """Verifica que la API Key de OpenAI esté configurada y funcione."""
+        """Prueba autenticación OpenAI con timeout, sin activar ni sincronizar el agente."""
         api_key = os.environ.get('OPENAI_API_KEY', '').strip()
         if not api_key:
             row = _operator_row()
@@ -1365,15 +1372,12 @@ def install_dashboard_api(app, templates, state: Dict[str, Any]) -> None:
             return {'ok': False, 'error': 'No hay API Key de OpenAI configurada. Ingresa una en 🤖 API Key OpenAI.'}
         try:
             import openai as _oai
-            client = _oai.OpenAI(api_key=api_key)
-            models = client.models.list()
-            model_count = len(list(models))
-            try:
-                from strategy.llm_client import sync_agent
-                sync_agent()
-            except Exception:
-                pass
-            return {'ok': True, 'message': f'✅ OpenAI conectado correctamente — {model_count} modelos disponibles. Agente Ciclo de 3 activo.'}
+            def probe():
+                client = _oai.OpenAI(api_key=api_key, timeout=5.0, max_retries=0)
+                models = client.models.list(timeout=5.0)
+                return len(models.data)
+            model_count = await asyncio.to_thread(probe)
+            return {'ok': True, 'message': f'OpenAI autenticado; {model_count} modelos visibles. La prueba no activa el agente ni AutoTrader.'}
         except Exception as exc:
             err = str(exc)
             if 'Incorrect API key' in err or 'invalid_api_key' in err:

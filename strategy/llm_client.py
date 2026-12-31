@@ -856,6 +856,7 @@ def confirm_scanner_signal(
     timeout: float = max(5.0, float(os.getenv("OPENAI_ENTRY_TIMEOUT_SEC", "12.0"))),
     fail_open: bool = False,
     require_remote: bool = False,
+    trading_mode: str = "REAL",
 ) -> tuple:
     """
     Validación rápida del Agente IA antes de abrir un trade.
@@ -871,7 +872,9 @@ def confirm_scanner_signal(
     oai = _get_openai()
     if oai is None:
         if require_remote:
-            return (True,"demo_fail_open: OpenAI ausente; análisis sin autorización operativa") if False else (False,"OpenAI requerido y no configurado")
+            if fail_open and str(trading_mode).upper() == "DEMO":
+                return (True, "demo_fail_open: OpenAI ausente; aprobación omitida por configuración DEMO")
+            return (False, "OpenAI requerido y no configurado")
         # v38: sin OpenAI el gate NO queda mudo — decide el confirmador
         # heurístico institucional (checklist determinista, auditable).
         return heuristic_confirm(
@@ -946,7 +949,9 @@ def confirm_scanner_signal(
 
     if error_box:
         if require_remote:
-            return (True,"demo_fail_open: error remoto; análisis sin autorización operativa") if False else (False,"OpenAI requerido: error de validación")
+            if fail_open and str(trading_mode).upper() == "DEMO":
+                return (True, "demo_fail_open: error OpenAI; aprobación omitida por configuración DEMO")
+            return (False, "OpenAI requerido: error de validación")
         logger.warning("confirm_scanner_signal() error: %s", error_box[0])
         _update_agent(last_error=error_box[0])
         # v38: error de OpenAI → fallback heurístico auditable (no silencio).
@@ -958,7 +963,9 @@ def confirm_scanner_signal(
 
     if not result:
         if require_remote:
-            return (True,"demo_fail_open: timeout; análisis sin autorización operativa") if False else (False,"OpenAI requerido: timeout")
+            if fail_open and str(trading_mode).upper() == "DEMO":
+                return (True, "demo_fail_open: timeout OpenAI; aprobación omitida por configuración DEMO")
+            return (False, "OpenAI requerido: timeout")
         logger.warning("confirm_scanner_signal() timeout (%ss)", timeout)
         # v38: timeout de OpenAI → fallback heurístico auditable.
         return heuristic_confirm(

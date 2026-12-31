@@ -664,7 +664,7 @@
 
         <!-- AGENTE 2: OPENAI -->
         <div class="help-section" id="hs-agente">
-<h2>OpenAI opcional</h2><p>La clave o SDK no prueba conexión. Activo exige respuesta remota reciente. Si la aprobación OpenAI es obligatoria, ausencia, veto o timeout bloquean la entrada. No hay fail-open operativo. La IA de posiciones aconseja; no sustituye al stop.</p>
+<h2>OpenAI opcional</h2><p>La clave o SDK no prueba conexión. La prueba consulta la API con timeout y no activa el agente ni AutoTrader. Si la aprobación OpenAI es obligatoria, ausencia, veto o timeout bloquean la entrada salvo fail-open opt-in en DEMO; el veto remoto siempre bloquea. REAL siempre es fail-closed. La IA de posiciones aconseja; no sustituye al stop.</p>
 </div>
 
         <!-- COORDINACIÓN DE AGENTES -->
@@ -1256,7 +1256,7 @@
           </div>
         </div>
         <div style="font-size:0.75rem;color:var(--text2);margin-top:-8px;margin-bottom:12px;">
-          Aumenta hilos para evitar [SCAN-SLOW].
+          Si aparece [SCAN-SLOW], revisa primero los tiempos observados en [SCAN-PHASES] antes de ajustar hilos.
         </div>
         <div class="form-group">
           <label class="form-label" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
@@ -1268,12 +1268,7 @@
             Escanear Spot
           </label>
         </div>
-        <div class="form-group">
-          <label class="form-label" style="display:flex;align-items:center;gap:8px;">
-            <label class="toggle"><input type="checkbox" id="cfg-autotrading"><span class="slider"></span></label>
-            AutoTrader habilitado
-          </label>
-        </div>
+        <div id="cfg-autotrader-status" class="alert" style="margin-bottom:12px;">AutoTrader se controla por separado; Guardar Config no lo activa.</div>
         <div class="form-group">
           <label class="form-label">Timeout de validación OpenAI (segundos)</label>
           <input class="form-input" id="cfg-ai-timeout" type="number" min="5" max="30" step="1" value="12">
@@ -1286,10 +1281,10 @@
         </div>
         <div class="form-group">
           <label class="form-label" style="display:flex;align-items:center;gap:8px;">
-            <label class="toggle"><input type="checkbox" id="cfg-ai-fail-open" disabled title="Fail-open operativo eliminado"><span class="slider"></span></label>
+            <label class="toggle"><input type="checkbox" id="cfg-ai-fail-open"><span class="slider"></span></label>
             Fail-open solo en DEMO si OpenAI falla
           </label>
-          <div style="font-size:0.75rem;color:var(--danger);margin-top:4px;">No se aplica en REAL. Úsalo solo para pruebas de conectividad.</div>
+          <div id="cfg-ai-fail-open-help" style="font-size:0.75rem;color:var(--text2);margin-top:4px;">Desactivado por defecto. En REAL está bloqueado y las fallas de OpenAI siempre rechazan.</div>
         </div>
         <div class="alert alert-warning" style="margin-top:16px;">
           ⚠️ AutoTrader ejecuta órdenes reales. Verifica la configuración antes de activar en modo REAL.
@@ -1452,9 +1447,9 @@
       <div class="card" style="margin-top:0;border:1px solid rgba(99,102,241,.4);">
         <div class="section-title" style="margin-bottom:10px;">🤖 API Key OpenAI — Agente IA (Ciclo de 3)</div>
         <div class="alert" style="font-size:0.82rem;margin-bottom:12px;background:rgba(99,102,241,.1);border:1px solid rgba(99,102,241,.3);color:#a5b4fc;">
-          El agente IA valida cada trade con la metodología <b>Ciclo de 3</b> antes de ejecutarlo.<br>
+          Si activas la aprobación OpenAI, el agente valida cada entrada con la metodología <b>Ciclo de 3</b> antes de ejecutarla.<br>
           Requiere una API Key de <a href="https://platform.openai.com/api-keys" target="_blank" style="color:#818cf8;">OpenAI (platform.openai.com)</a> — modelo GPT-4o.<br>
-          <b>Sin la key</b>: el sistema usa solo la red neuronal local (PyTorch) y análisis técnico.
+          La prueba de conexión solo verifica autenticación; no habilita aprobación OpenAI ni AutoTrader.
         </div>
         <div id="openai-key-status" style="font-size:0.8rem;margin-bottom:10px;padding:6px 10px;border-radius:6px;background:rgba(255,255,255,.04);color:var(--text2);"></div>
         <div class="form-group">
@@ -3450,12 +3445,23 @@
       const aiTimeoutEl = document.getElementById('cfg-ai-timeout');
       if (aiTimeoutEl) aiTimeoutEl.value = d.openai_entry_timeout_sec ?? 12;
       const aiRequiredEl = document.getElementById('cfg-ai-required');
-      if (aiRequiredEl) aiRequiredEl.checked = d.require_openai_entry_approval !== false;
+      if (aiRequiredEl) aiRequiredEl.checked = d.require_openai_entry_approval === true;
       const aiFailOpenEl = document.getElementById('cfg-ai-fail-open');
-      if (aiFailOpenEl) aiFailOpenEl.checked = d.openai_fail_open_demo !== false;
+      if (aiFailOpenEl) {
+        aiFailOpenEl.checked = d.openai_fail_open_demo === true;
+        aiFailOpenEl.disabled = d.trading_mode === 'REAL';
+      }
+      const aiFailOpenHelp = document.getElementById('cfg-ai-fail-open-help');
+      if (aiFailOpenHelp) aiFailOpenHelp.textContent = d.trading_mode === 'REAL'
+        ? 'Bloqueado en REAL: si OpenAI falla, la entrada se rechaza.'
+        : 'Desactivado por defecto. Si se habilita, solo permite continuar en DEMO ante ausencia/error/timeout; un veto explícito siempre bloquea.';
       document.getElementById('cfg-futures').checked = d.scan_futures;
       document.getElementById('cfg-spot').checked = d.scan_spot;
-      document.getElementById('cfg-autotrading').checked = d.auto_trading;
+      const autoStatus = document.getElementById('cfg-autotrader-status');
+      if (autoStatus) {
+        autoStatus.className = d.auto_trading ? 'alert alert-warning' : 'alert alert-success';
+        autoStatus.textContent = `AutoTrader ${d.auto_trading ? 'habilitado' : 'apagado'}. Se controla con el interruptor superior; Guardar Config no cambia este estado.`;
+      }
       const caEl = document.getElementById('cfg-compound-auto');
       if (caEl) {
         caEl.checked = !!d.compound_auto;
@@ -3516,14 +3522,13 @@
       use_trailing: document.getElementById('cfg-use-trailing').checked,
       scan_futures: document.getElementById('cfg-futures').checked,
       scan_spot: document.getElementById('cfg-spot').checked,
-      auto_trading: document.getElementById('cfg-autotrading').checked,
       compound_auto: !!(document.getElementById('cfg-compound-auto')?.checked),
       min_projected_net_pnl_pct_spot: parseFloat(document.getElementById('cfg-pnl-spot')?.value || '1.8'),
       min_projected_net_pnl_pct_futures: parseFloat(document.getElementById('cfg-pnl-futures')?.value || '1.5'),
       openai_entry_timeout_sec: parseFloat(document.getElementById('cfg-ai-timeout')?.value || '12'),
       signal_analysis_mode:document.getElementById('cfg-analysis-mode').value,
       require_openai_entry_approval: !!document.getElementById('cfg-ai-required')?.checked,
-      openai_fail_open_demo:false,
+      openai_fail_open_demo: !!document.getElementById('cfg-ai-fail-open')?.checked,
     };
     try {
       const saved = await api('/api/config', 'POST', cfg);
